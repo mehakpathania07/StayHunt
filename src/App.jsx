@@ -22,6 +22,9 @@ import {
   Clock3,
   PartyPopper,
   ArrowUp,
+  Building2,
+  ShieldCheck,
+
 } from "lucide-react";
 import { getFirestoreListings } from "./firestoreTest";
 import { db } from "./firebase";
@@ -69,10 +72,7 @@ const locations = [
 ];
 
 function App() {
-  const [showWelcomeIntro, setShowWelcomeIntro] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  });
+  const [showWelcomeIntro, setShowWelcomeIntro] = useState(false);
   const [stays, setStays] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -106,6 +106,12 @@ function App() {
   const [authError, setAuthError] = useState("");
   const [authMessage, setAuthMessage] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+  const [accountRole, setAccountRole] = useState("student");
+  const [signupRole, setSignupRole] = useState("student");
+  const [showProviderDashboard, setShowProviderDashboard] = useState(false);
+  const [providerListings, setProviderListings] = useState([]);
+  const [providerMessage, setProviderMessage] = useState("");
+  const [providerSaving, setProviderSaving] = useState(false);
   const [adminChecking, setAdminChecking] = useState(true);
   const [showAdminDashboard, setShowAdminDashboard] = useState(false);
   const [adminTab, setAdminTab] = useState("overview");
@@ -122,15 +128,18 @@ function App() {
     meals: "", furnished: "", furnitureDetails: "", beds: "", imageUrls: "", facilities: "", availability: "Available",
   });
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => setCurrentUser(user));
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+      if (user) {
+        setShowAuth(false);
+        setShowWelcomeIntro(true);
+      } else {
+        setShowWelcomeIntro(false);
+        setShowAuth(true);
+      }
+    });
     return unsubscribe;
   }, []);
-
-  useEffect(() => {
-    if (!showWelcomeIntro) return undefined;
-    const introTimer = window.setTimeout(() => setShowWelcomeIntro(false), 4600);
-    return () => window.clearTimeout(introTimer);
-  }, [showWelcomeIntro]);
 
   useEffect(() => {
     const nodes = document.querySelectorAll("[data-reveal]");
@@ -178,21 +187,40 @@ function App() {
     async function verifyAdmin() {
       if (!currentUser) {
         setIsAdmin(false);
+        setAccountRole("student");
         setAdminChecking(false);
         setShowAdminDashboard(false);
+        setShowProviderDashboard(false);
+        setProviderListings([]);
         return;
       }
 
       setAdminChecking(true);
       try {
-        const adminRef = doc(db, "admins", currentUser.uid);
-        const adminSnap = await getDoc(adminRef);
+        // Check the existing admins/{uid} record first. Admin access must
+        // not depend on whether a users/{uid} profile document exists.
+        const adminSnap = await getDoc(doc(db, "admins", currentUser.uid));
+        const adminUser = adminSnap.exists() && adminSnap.data().role === "admin";
+
+        if (active && adminUser) {
+          setIsAdmin(true);
+          setAccountRole("admin");
+          setShowProviderDashboard(false);
+          return;
+        }
+
+        if (active) setIsAdmin(false);
+        const profileSnap = await getDoc(doc(db, "users", currentUser.uid));
         if (active) {
-          setIsAdmin(adminSnap.exists() && adminSnap.data().role === "admin");
+          setAccountRole(profileSnap.exists() ? (profileSnap.data().role || "student") : "student");
         }
       } catch (err) {
-        console.error("Admin verification failed:", err);
-        if (active) setIsAdmin(false);
+        console.error("Role verification failed:", err);
+        if (active) {
+          // Keep the existing admin document as the source of truth.
+          setIsAdmin(false);
+          setAccountRole("student");
+        }
       } finally {
         if (active) setAdminChecking(false);
       }
@@ -201,6 +229,20 @@ function App() {
     void verifyAdmin();
     return () => { active = false; };
   }, [currentUser]);
+
+  useEffect(() => {
+    if (!currentUser || isAdmin || accountRole !== "provider") {
+      return undefined;
+    }
+    const providerQuery = query(collection(db, "listings"), where("ownerUid", "==", currentUser.uid));
+    const unsubscribe = onSnapshot(providerQuery, (snapshot) => {
+      setProviderListings(snapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
+    }, (err) => {
+      console.error("Provider listings loading failed:", err);
+      setProviderMessage("Could not load your listings. Please check your Firestore rules.");
+    });
+    return unsubscribe;
+  }, [currentUser, isAdmin, accountRole]);
 
   useEffect(() => {
     if (!currentUser || isAdmin) {
@@ -286,15 +328,23 @@ function App() {
     const formData = new FormData(event.currentTarget);
     const email = String(formData.get("email") || "").trim();
     const password = String(formData.get("password") || "");
+    const requestedRole = authMode === "signup" ? String(formData.get("accountRole") || "student") : "student";
     try {
       if (authMode === "signup") {
-        await createUserWithEmailAndPassword(auth, email, password);
-        setAuthMessage("Account created successfully!");
+        const credential = await createUserWithEmailAndPassword(auth, email, password);
+        await setDoc(doc(db, "users", credential.user.uid), {
+          email,
+          role: requestedRole === "provider" ? "provider" : "student",
+          createdAt: serverTimestamp(),
+        });
+        setAccountRole(requestedRole === "provider" ? "provider" : "student");
+        setAuthMessage(requestedRole === "provider" ? "Provider account created. You can now add accommodation listings." : "Student account created successfully!");
       } else {
         await signInWithEmailAndPassword(auth, email, password);
         setAuthMessage("You are logged in!");
       }
       setShowAuth(false);
+      setShowWelcomeIntro(true);
     } catch (err) {
       console.error("Authentication error:", err);
       const messages = {
@@ -317,6 +367,9 @@ function App() {
       await signOut(auth);
       setCurrentUser(null);
       setShowProfile(false);
+      setShowWelcomeIntro(false);
+      setShowAuth(true);
+      setAuthMode("login");
     } catch (err) {
       console.error("Logout error:", err);
       setAuthError("Could not log out. Please try again.");
@@ -382,6 +435,7 @@ function App() {
 
   const filteredStays = useMemo(() => {
     return stays.filter((stay) => {
+      if (stay.status && stay.status !== "Approved") return false;
       const name = String(stay.name || stay.title || "");
       const location = String(stay.location || "Palampur");
       const college = String(stay.institution || "");
@@ -460,6 +514,75 @@ function App() {
     }
   }
 
+  async function createProviderListing(event) {
+    event.preventDefault();
+    if (!currentUser || accountRole !== "provider" || isAdmin) return;
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("name") || "").trim();
+    const rent = Number(form.get("rent"));
+    if (!name || !Number.isFinite(rent) || rent <= 0) {
+      setProviderMessage("Please enter a property name and a valid monthly rent.");
+      return;
+    }
+    setProviderSaving(true);
+    setProviderMessage("");
+    const mainImage = String(form.get("image") || "").trim();
+    const images = [mainImage, ...String(form.get("images") || "").split(/[\\n,]+/).map((item) => item.trim())].filter((item, index, list) => item && list.indexOf(item) === index);
+    try {
+      await addDoc(collection(db, "listings"), {
+        name,
+        location: String(form.get("location") || "Palampur").trim(),
+        institution: String(form.get("institution") || "").trim(),
+        type: String(form.get("type") || "Private Room"),
+        rent,
+        image: mainImage,
+        images,
+        beds: String(form.get("beds") || "").trim(),
+        furnished: String(form.get("furnished") || ""),
+        furnitureDetails: String(form.get("furnitureDetails") || "").split(",").map((item) => item.trim()).filter(Boolean),
+        facilities: String(form.get("facilities") || "").split(",").map((item) => item.trim()).filter(Boolean),
+        meals: String(form.get("meals") || ""),
+        description: String(form.get("description") || "").trim(),
+        availability: "Available",
+        ownerUid: currentUser.uid,
+        ownerEmail: currentUser.email || "",
+        status: "Pending",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      event.currentTarget.reset();
+      setProviderMessage("Your listing was submitted for admin approval. It will appear publicly after approval.");
+    } catch (err) {
+      console.error("Provider listing submission failed:", err);
+      setProviderMessage("Could not submit listing. Check Firestore permissions and try again.");
+    } finally {
+      setProviderSaving(false);
+    }
+  }
+
+  async function updateProviderAvailability(listingId, availability) {
+    if (!currentUser || accountRole !== "provider") return;
+    try {
+      await updateDoc(doc(db, "listings", listingId), { availability, updatedAt: serverTimestamp() });
+      setProviderMessage("Availability updated.");
+    } catch (err) {
+      console.error("Provider availability update failed:", err);
+      setProviderMessage("Could not update availability. Check Firestore rules.");
+    }
+  }
+
+  async function reviewProviderListing(listingId, status) {
+    if (!isAdmin) return;
+    try {
+      await updateDoc(doc(db, "listings", listingId), { status, reviewedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      setAdminMessage(status === "Approved" ? "Listing approved and published." : "Listing rejected.");
+      await loadListings();
+    } catch (err) {
+      console.error("Listing review failed:", err);
+      setAdminMessage("Could not review listing. Check Firestore rules.");
+    }
+  }
+
   function resetListingForm() {
     setEditingListingId(null);
     setListingForm({
@@ -513,6 +636,8 @@ function App() {
       beds: listingForm.beds.trim(),
       facilities: listingForm.facilities.split(",").map((value) => value.trim()).filter(Boolean),
       availability: listingForm.availability,
+      status: "Approved",
+      ownerUid: currentUser.uid,
       updatedAt: serverTimestamp(),
     };
 
@@ -557,6 +682,56 @@ function App() {
     } catch (err) {
       console.error("Updating visit request failed:", err);
       setAdminMessage("Could not update request. Check Firestore permissions.");
+    }
+  }
+
+  async function closeStudentRequest(requestId) {
+    if (!currentUser || isAdmin) return;
+    try {
+      await updateDoc(doc(db, "visitRequests", requestId), {
+        status: "Closed",
+        closedAt: serverTimestamp(),
+      });
+      showToast("Request closed.");
+    } catch (err) {
+      console.error("Closing student request failed:", err);
+      showToast("Could not close this request. Check Firestore permissions.");
+    }
+  }
+
+  async function deleteStudentRequest(requestId) {
+    if (!currentUser || isAdmin || !window.confirm("Delete this request permanently?")) return;
+    try {
+      await deleteDoc(doc(db, "visitRequests", requestId));
+      showToast("Request deleted.");
+    } catch (err) {
+      console.error("Deleting student request failed:", err);
+      showToast("Could not delete this request. Check Firestore permissions.");
+    }
+  }
+
+  async function closeAdminRequest(requestId) {
+    if (!isAdmin) return;
+    try {
+      await updateDoc(doc(db, "visitRequests", requestId), {
+        status: "Closed",
+        closedAt: serverTimestamp(),
+      });
+      setAdminMessage("Visit request closed.");
+    } catch (err) {
+      console.error("Closing admin request failed:", err);
+      setAdminMessage("Could not close request. Check Firestore permissions.");
+    }
+  }
+
+  async function deleteAdminRequest(requestId) {
+    if (!isAdmin || !window.confirm("Permanently delete this old visit request? This cannot be undone.")) return;
+    try {
+      await deleteDoc(doc(db, "visitRequests", requestId));
+      setAdminMessage("Visit request permanently deleted.");
+    } catch (err) {
+      console.error("Deleting admin request failed:", err);
+      setAdminMessage("Could not delete request. Check Firestore permissions.");
     }
   }
 
@@ -691,7 +866,6 @@ function App() {
             <h1 className="welcome-text mt-3 text-4xl font-black tracking-tight text-[#34231e]" style={{ animationDelay: ".95s" }}>Welcome to <span className="text-[#c64e24]">StayHunt</span></h1>
             <p className="welcome-text mt-3 max-w-xs text-sm leading-6 text-[#806458]" style={{ animationDelay: "1.15s" }}>Find a stay that feels like home. 🏡</p>
             <button type="button" onClick={() => setShowWelcomeIntro(false)} className="welcome-text mt-7 rounded-full bg-[#c9471d] px-7 py-3.5 text-sm font-bold text-white shadow-[0_9px_24px_rgba(190,70,30,0.24)] transition hover:-translate-y-0.5 hover:bg-[#ad3917]" style={{ animationDelay: "1.35s" }}>Explore StayHunt <span aria-hidden="true">✦</span></button>
-            <button type="button" onClick={() => setShowWelcomeIntro(false)} className="welcome-text mt-3 px-4 py-2 text-xs font-semibold text-[#9b705f] underline-offset-4 hover:underline" style={{ animationDelay: "1.5s" }}>Skip intro</button>
           </div>
         </div>
       )}
@@ -710,7 +884,7 @@ function App() {
         @keyframes welcomeText { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes welcomeFloat { 0% { opacity: 0; transform: translate3d(0,22px,0) rotate(-8deg) scale(.8); } 18% { opacity: .95; } 100% { opacity: 0; transform: translate3d(var(--drift, 18px),-115vh,0) rotate(18deg) scale(1.12); } }
         @keyframes welcomeTwinkle { 0%,100% { opacity: .25; transform: scale(.7) rotate(0); } 50% { opacity: 1; transform: scale(1.18) rotate(18deg); } }
-        .welcome-overlay { animation: welcomeFade .55s ease 4.05s forwards; }
+        .welcome-overlay { opacity: 1; visibility: visible; }
         .welcome-house { animation: welcomeHouse .95s cubic-bezier(.2,.8,.2,1) both; }
         .welcome-text { animation: welcomeText .7s .75s both; }
         .welcome-float { position:absolute; bottom:-8vh; pointer-events:none; animation:welcomeFloat var(--duration,5.8s) ease-in infinite; animation-delay:var(--delay,0s); }
@@ -732,7 +906,7 @@ function App() {
           .hero-copy h1 { max-width: 12ch; font-size: clamp(2rem, 8vw, 2.45rem); line-height: 1.08; }
           .hero-copy p { font-size: 15px; line-height: 1.6; }
         }
-        @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; } .cloud { display:none !important; } [data-reveal] { opacity:1; transform:none; } .welcome-overlay { display:none !important; } }
+        @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; } .cloud { display:none !important; } [data-reveal] { opacity:1; transform:none; } }
       `}</style>
       <header className="sticky top-0 z-30 border-b border-orange-100 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-4">
@@ -743,9 +917,10 @@ function App() {
             <button type="button" onClick={openStays} className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold hover:bg-orange-50 hover:text-orange-700"><Search size={16} /> Explore</button>
             <button type="button" onClick={openWishlist} className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold hover:bg-orange-50 hover:text-orange-700 ${showWishlist ? "text-orange-700" : ""}`}><Heart size={17} className={showWishlist ? "fill-rose-500 text-rose-500" : ""} /> Wishlist <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs text-orange-800">{wishlist.length}</span></button>
             <a href="#about" className="rounded-full px-3 py-2 text-sm font-semibold hover:bg-orange-50 hover:text-orange-700">About</a>
-            {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setShowWishlist(false); }} className="rounded-full bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-800"><span className="mr-1">✿</span> Admin Dashboard</button>}
+            {currentUser && accountRole === "provider" && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowProviderDashboard(true); setShowWishlist(false); setShowAdminDashboard(false); }} className="rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50"><Building2 size={15} className="mr-1 inline" /> Provider Dashboard</button>}
+            {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setShowWishlist(false); setShowProviderDashboard(false); }} className="rounded-full bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-800"><span className="mr-1">✿</span> Admin Dashboard</button>}
             {currentUser && !isAdmin && !adminChecking && <button type="button" onClick={() => setShowMyRequests(true)} className="rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50">My Requests{studentRequests.filter((item) => item.status === "Pending").length > 0 ? ` (${studentRequests.filter((item) => item.status === "Pending").length})` : ""}</button>}
-            {currentUser ? <div className="relative"><button type="button" onClick={() => setShowProfile((open) => !open)} aria-label="Open profile menu" aria-expanded={showProfile} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 bg-white text-stone-700 transition hover:border-orange-500 hover:bg-orange-50"><UserRound size={20} /></button>{showProfile && <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-orange-100 bg-white p-4 shadow-xl"><p className="font-bold">My Profile</p><p className="mt-1 break-all text-sm text-slate-500">{currentUser.displayName || currentUser.email || "Signed in"}</p><div className="my-3 border-t border-slate-100" /><button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50"><LogOut size={17} /> Logout</button></div>}</div> : <button type="button" onClick={() => openAuth("login")} className="rounded-full bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-800">Login</button>}
+            {currentUser ? <div className="relative"><button type="button" onClick={() => setShowProfile((open) => !open)} aria-label="Open profile menu" aria-expanded={showProfile} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 bg-white text-stone-700 transition hover:border-orange-500 hover:bg-orange-50"><UserRound size={20} /></button>{showProfile && <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-orange-100 bg-white p-4 shadow-xl"><p className="font-bold">My Profile</p><p className="mt-1 break-all text-sm text-slate-500">{currentUser.displayName || currentUser.email || "Signed in"}</p><div className="my-3 border-t border-slate-100" /><button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50"><LogOut size={17} /> Logout</button></div>}</div> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setAuthError(""); setShowAuth(true); }} className="rounded-full border border-orange-200 px-3 py-2.5 text-sm font-semibold text-orange-800 hover:bg-orange-50">Join as Provider</button><button type="button" onClick={() => openAuth("login")} className="rounded-full bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-800">Login</button></>}
           </nav>
           <button type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-orange-200 bg-white text-orange-800 md:hidden" aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}>{mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}</button>
         </div>
@@ -753,9 +928,10 @@ function App() {
           <button type="button" onClick={() => { openStays(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl bg-orange-50 px-3 py-3 text-sm font-semibold text-orange-900"><Search size={17} /> Explore</button>
           <button type="button" onClick={() => { openWishlist(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl bg-orange-50 px-3 py-3 text-sm font-semibold text-orange-900"><Heart size={17} /> Wishlist ({wishlist.length})</button>
           <a href="#about" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 rounded-2xl bg-orange-50 px-3 py-3 text-sm font-semibold text-orange-900">About</a>
-          {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setMobileMenuOpen(false); }} className="rounded-2xl bg-orange-700 px-3 py-3 text-sm font-semibold text-white">✿ Admin Dashboard</button>}
+          {currentUser && accountRole === "provider" && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowProviderDashboard(true); setShowAdminDashboard(false); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900">Provider Dashboard</button>}
+          {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setMobileMenuOpen(false); setShowProviderDashboard(false); }} className="rounded-2xl bg-orange-700 px-3 py-3 text-sm font-semibold text-white">✿ Admin Dashboard</button>}
           {currentUser && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowMyRequests(true); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900">My Requests</button>}
-          {currentUser ? <button type="button" onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl border border-rose-200 px-3 py-3 text-sm font-semibold text-rose-700"><LogOut size={17} /> Logout</button> : <button type="button" onClick={() => { openAuth("login"); setMobileMenuOpen(false); }} className="rounded-2xl bg-orange-700 px-3 py-3 text-sm font-semibold text-white">Login</button>}
+          {currentUser ? <button type="button" onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl border border-rose-200 px-3 py-3 text-sm font-semibold text-rose-700"><LogOut size={17} /> Logout</button> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setShowAuth(true); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900">Join as Provider</button><button type="button" onClick={() => { openAuth("login"); setMobileMenuOpen(false); }} className="rounded-2xl bg-orange-700 px-3 py-3 text-sm font-semibold text-white">Login</button></>}
         </div></div>}
       </header>
 
@@ -775,12 +951,55 @@ function App() {
                   {request.status === "Accepted" && <p className="mt-3 inline-flex items-center gap-2 text-sm text-emerald-700"><CheckCircle2 size={17} /> Your visit request has been accepted.</p>}
                   {request.status === "Rejected" && <p className="mt-3 text-sm text-red-700">Your visit request was not accepted. You can explore other stays.</p>}
                   {request.status === "Archived" && <p className="mt-3 text-sm text-stone-600">This request has been archived by the admin. Its record is safely retained.</p>}
+                  {request.status === "Closed" && <p className="mt-3 text-sm text-stone-600">You closed this request.</p>}
                   {(!request.status || request.status === "Pending") && <p className="mt-3 inline-flex items-center gap-2 text-sm text-stone-600"><Clock3 size={16} /> Your request is waiting for admin review.</p>}
+                  {(request.status === "Accepted" || request.status === "Rejected" || request.status === "Archived") && <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => closeStudentRequest(request.id)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50">Close</button><button type="button" onClick={() => deleteStudentRequest(request.id)} className="rounded-full border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Delete</button></div>}
+                  {request.status === "Closed" && <button type="button" onClick={() => deleteStudentRequest(request.id)} className="mt-4 rounded-full border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Delete permanently</button>}
                 </article>
               ))}</div>
             )}
           </section>
         </div>
+      )}
+
+      {showProviderDashboard && currentUser && accountRole === "provider" && !isAdmin && (
+        <section className="fixed inset-0 z-70 overflow-y-auto bg-[#fffaf5]">
+          <div className="sticky top-0 z-10 border-b border-orange-100 bg-white/95 backdrop-blur">
+            <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
+              <div><p className="text-xs font-bold uppercase tracking-widest text-orange-700">StayHunt Partner</p><h1 className="text-xl font-extrabold sm:text-2xl">Accommodation Provider</h1></div>
+              <button type="button" onClick={() => setShowProviderDashboard(false)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold hover:bg-orange-50">Back to website</button>
+            </div>
+          </div>
+          <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[.9fr_1.1fr]">
+            <div className="space-y-5">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-orange-100 bg-white p-4"><p className="text-sm text-stone-500">My listings</p><p className="mt-1 text-3xl font-extrabold text-orange-800">{providerListings.length}</p></div>
+                <div className="rounded-2xl border border-orange-100 bg-white p-4"><p className="text-sm text-stone-500">Awaiting approval</p><p className="mt-1 text-3xl font-extrabold text-orange-800">{providerListings.filter((item) => item.status === "Pending").length}</p></div>
+              </div>
+              <form onSubmit={createProviderListing} className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
+                <p className="text-xs font-bold uppercase tracking-widest text-orange-700">Add your property</p><h2 className="mt-1 text-xl font-extrabold">Create an accommodation listing</h2>
+                <div className="mt-4 space-y-3">
+                  <label className="block text-sm font-semibold">Property / PG name<input required name="name" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="e.g. Sunrise Girls PG" /></label>
+                  <div className="grid grid-cols-2 gap-3"><label className="block text-sm font-semibold">Location<input required name="location" defaultValue="Palampur" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" /></label><label className="block text-sm font-semibold">Monthly rent (₹)<input required name="rent" type="number" min="1" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" /></label></div>
+                  <div className="grid grid-cols-2 gap-3"><label className="block text-sm font-semibold">Accommodation type<select name="type" className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal"><option>Girls PG</option><option>Boys PG</option><option>Private Room</option><option>Shared Room</option><option>Hostel</option></select></label><label className="block text-sm font-semibold">Beds in room<input name="beds" type="number" min="1" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="e.g. 2" /></label></div>
+                  <label className="block text-sm font-semibold">Nearby institution<input name="institution" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="College / university name" /></label>
+                  <label className="block text-sm font-semibold">Main photo URL<input name="image" type="url" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="https://..." /></label>
+                  <label className="block text-sm font-semibold">More photo URLs (one per line)<textarea name="images" rows="2" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="Room, kitchen, washroom photos..." /></label>
+                  <div className="grid grid-cols-2 gap-3"><label className="block text-sm font-semibold">Furnishing<select name="furnished" className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal"><option value="">Select</option><option>Fully furnished</option><option>Semi-furnished</option><option>Unfurnished</option></select></label><label className="block text-sm font-semibold">Meals<select name="meals" className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal"><option value="">Not specified</option><option>Available</option><option>Not included</option></select></label></div>
+                  <label className="block text-sm font-semibold">Furniture included (comma separated)<input name="furnitureDetails" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="Bed, mattress, wardrobe, study table" /></label>
+                  <label className="block text-sm font-semibold">Facilities (comma separated)<input name="facilities" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="Wi-Fi, laundry, parking" /></label>
+                  <label className="block text-sm font-semibold">Description<textarea name="description" rows="3" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" /></label>
+                  <button disabled={providerSaving} className="w-full rounded-xl bg-orange-700 px-4 py-3 font-bold text-white hover:bg-orange-800 disabled:opacity-60">{providerSaving ? "Submitting..." : "Submit for admin approval"}</button>
+                </div>
+              </form>
+              {providerMessage && <p role="status" className="rounded-xl border border-orange-200 bg-white p-3 text-sm text-stone-700">{providerMessage}</p>}
+            </div>
+            <div className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
+              <h2 className="text-xl font-extrabold">My accommodation listings</h2><p className="mt-1 text-sm text-stone-500">Listings are published after administrator approval.</p>
+              <div className="mt-4 space-y-3">{providerListings.length === 0 ? <div className="rounded-2xl bg-orange-50 p-7 text-center"><Building2 className="mx-auto mb-2 text-orange-700" size={30}/><p className="font-bold">Your first stay starts here</p><p className="mt-1 text-sm text-stone-600">Add your property using the form.</p></div> : providerListings.map((item) => <article key={item.id} className="rounded-2xl border border-orange-100 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold">{item.name}</h3><p className="mt-1 text-sm text-stone-500">{item.location} · ₹{Number(item.rent || 0).toLocaleString("en-IN")} / month</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${item.status === "Approved" ? "bg-emerald-50 text-emerald-700" : item.status === "Rejected" ? "bg-rose-50 text-rose-700" : "bg-orange-50 text-orange-800"}`}>{item.status || "Pending review"}</span></div><label className="mt-3 block text-sm font-semibold">Availability<select value={item.availability || "Available"} onChange={(event) => updateProviderAvailability(item.id, event.target.value)} className="mt-1 rounded-xl border border-orange-100 bg-white px-3 py-2 font-normal"><option>Available</option><option>Full</option></select></label></article>)}</div>
+            </div>
+          </div>
+        </section>
       )}
 
       {showAdminDashboard && isAdmin && (
@@ -815,7 +1034,12 @@ function App() {
             )}
 
             {adminTab === "listings" && (
-              <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+              <div className="space-y-6">
+                <section className="rounded-2xl border border-orange-100 bg-white p-5">
+                  <div className="mb-4 flex items-center gap-2"><ShieldCheck className="text-orange-700" /><h2 className="text-xl font-extrabold">Provider submissions awaiting review</h2></div>
+                  {stays.filter((item) => item.status === "Pending").length === 0 ? <p className="text-sm text-stone-500">No pending provider listings right now.</p> : <div className="grid gap-3 md:grid-cols-2">{stays.filter((item) => item.status === "Pending").map((item) => <article key={item.id} className="rounded-xl border border-orange-100 bg-[#fffaf5] p-4"><h3 className="font-bold">{item.name || "New accommodation"}</h3><p className="mt-1 text-sm text-stone-600">{item.location} · ₹{Number(item.rent || 0).toLocaleString("en-IN")} / month</p><p className="mt-1 text-xs text-stone-500">Provider: {item.ownerEmail || "Email not available"}</p><div className="mt-3 flex gap-2"><button type="button" onClick={() => reviewProviderListing(item.id, "Approved")} className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Approve</button><button type="button" onClick={() => reviewProviderListing(item.id, "Rejected")} className="rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reject</button></div></article>)}</div>}
+                </section>
+                <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
                 <form onSubmit={saveListing} className="rounded-2xl border border-orange-100 bg-white p-5">
                   <div className="mb-4 flex items-center justify-between gap-2"><h2 className="text-xl font-extrabold">{editingListingId ? "Edit listing" : "Add a listing"}</h2>{editingListingId && <button type="button" onClick={resetListingForm} className="text-sm font-semibold text-orange-700">Cancel edit</button>}</div>
                   <div className="space-y-3">
@@ -840,12 +1064,13 @@ function App() {
                 </form>
                 <div className="space-y-3"><h2 className="text-xl font-extrabold">Existing listings ({stays.length})</h2>{stays.map((stay) => <div key={stay.id} className="flex flex-col gap-3 rounded-2xl border border-orange-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="font-bold">{stay.name || stay.title || "Unnamed listing"}</p><p className="text-sm text-stone-500">{stay.location || "Palampur"} · ₹{Number(stay.rent ?? stay.price ?? 0).toLocaleString("en-IN")} · {stay.availability || "Availability not set"}</p></div><div className="flex shrink-0 gap-2"><button type="button" onClick={() => startEditListing(stay)} className="rounded-full border border-orange-200 px-3 py-1.5 text-sm font-semibold text-orange-800">Edit</button><button type="button" onClick={() => removeListing(stay.id)} className="rounded-full border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-600">Delete</button></div></div>)}</div>
               </div>
+              </div>
             )}
 
             {adminTab === "requests" && (
               <div>
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-extrabold">Visit requests</h2><p className="mt-1 text-sm text-stone-500">Review student visit requests and keep old decisions organized.</p></div><div className="flex rounded-full bg-orange-50 p-1"><button type="button" onClick={() => setRequestView("active")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "active" ? "bg-white text-orange-800 shadow-sm" : "text-stone-600"}`}>Active</button><button type="button" onClick={() => setRequestView("archived")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "archived" ? "bg-white text-orange-800 shadow-sm" : "text-stone-600"}`}>Archived ({visitRequests.filter((item) => item.status === "Archived").length})</button></div></div>
-                {visitRequests.filter((item) => requestView === "archived" ? item.status === "Archived" : item.status !== "Archived").length === 0 ? <div className="rounded-3xl border border-orange-100 bg-white p-8 text-center"><div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-orange-700"><PartyPopper size={27} /></div><p className="font-bold">{requestView === "archived" ? "No archived requests" : "No active visit requests"}</p><p className="mt-1 text-sm text-stone-500">{requestView === "archived" ? "Rejected requests you close will be kept here." : "New student visit requests will appear here."}</p></div> : <div className="grid gap-4 md:grid-cols-2">{visitRequests.filter((item) => requestView === "archived" ? item.status === "Archived" : item.status !== "Archived").map((request) => <article key={request.id} className="relative rounded-3xl border border-orange-100 bg-white p-5 shadow-sm transition hover:shadow-md"><div className="flex items-start justify-between gap-3 pr-1"><div className="min-w-0"><h3 className="wrap-break-word font-bold">{request.listingName || "Stay visit"}</h3><p className="mt-1 break-all text-sm text-stone-500">{request.studentName || "Student"} · {request.studentEmail || "No email"}</p></div><span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${request.status === "Accepted" ? "bg-emerald-50 text-emerald-700" : request.status === "Rejected" ? "bg-rose-50 text-rose-700" : request.status === "Archived" ? "bg-stone-100 text-stone-600" : "bg-orange-50 text-orange-800"}`}>{request.status === "Accepted" ? "✓ Accepted" : request.status === "Rejected" ? "♡ Rejected" : request.status === "Archived" ? "Archived" : "◷ Pending"}</span></div><div className="mt-3 space-y-1 wrap-break-word text-sm text-stone-600"><p>Phone: {request.phone || "Not provided"}</p><p>Preferred date: {request.visitDate || "Not provided"}</p></div>{request.status === "Pending" && <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => updateVisitRequest(request.id,"Accepted")} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Accept</button><button type="button" onClick={() => updateVisitRequest(request.id,"Rejected")} className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reject</button></div>}{request.status === "Rejected" && requestView === "active" && <div className="mt-4 flex items-center justify-between gap-2 rounded-2xl bg-rose-50 px-3 py-2"><span className="text-xs text-rose-700">Decision saved · ready to close</span><button type="button" onClick={() => updateVisitRequest(request.id,"Archived")} aria-label="Archive rejected request" title="Move to archived requests" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-200 bg-white text-rose-700 transition hover:bg-rose-100"><X size={18} /></button></div>}{request.status === "Archived" && <div className="mt-3 flex items-center justify-between gap-2"><span className="text-xs text-stone-500">Safely archived · not deleted</span><button type="button" onClick={() => updateVisitRequest(request.id,"Rejected")} className="rounded-full border border-orange-200 px-3 py-1.5 text-xs font-semibold text-orange-800">Restore</button></div>}</article>)}</div>}
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-extrabold">Visit requests</h2><p className="mt-1 text-sm text-stone-500">Review student visit requests and keep old decisions organized.</p></div><div className="flex rounded-full bg-orange-50 p-1"><button type="button" onClick={() => setRequestView("active")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "active" ? "bg-white text-orange-800 shadow-sm" : "text-stone-600"}`}>Active</button><button type="button" onClick={() => setRequestView("archived")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "archived" ? "bg-white text-orange-800 shadow-sm" : "text-stone-600"}`}>Archived ({visitRequests.filter((item) => item.status === "Archived").length})</button><button type="button" onClick={() => setRequestView("closed")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "closed" ? "bg-white text-orange-800 shadow-sm" : "text-stone-600"}`}>Closed ({visitRequests.filter((item) => item.status === "Closed").length})</button></div></div>
+                {visitRequests.filter((item) => requestView === "archived" ? item.status === "Archived" : requestView === "closed" ? item.status === "Closed" : item.status !== "Archived" && item.status !== "Closed").length === 0 ? <div className="rounded-3xl border border-orange-100 bg-white p-8 text-center"><div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-orange-700"><PartyPopper size={27} /></div><p className="font-bold">{requestView === "archived" ? "No archived requests" : requestView === "closed" ? "No closed requests" : "No active visit requests"}</p><p className="mt-1 text-sm text-stone-500">{requestView === "archived" ? "Archived requests are kept here." : requestView === "closed" ? "Requests you have closed will appear here." : "New student visit requests will appear here."}</p></div> : <div className="grid gap-4 md:grid-cols-2">{visitRequests.filter((item) => requestView === "archived" ? item.status === "Archived" : requestView === "closed" ? item.status === "Closed" : item.status !== "Archived" && item.status !== "Closed").map((request) => <article key={request.id} className="relative rounded-3xl border border-orange-100 bg-white p-5 shadow-sm transition hover:shadow-md"><div className="flex items-start justify-between gap-3 pr-1"><div className="min-w-0"><h3 className="wrap-break-word font-bold">{request.listingName || "Stay visit"}</h3><p className="mt-1 break-all text-sm text-stone-500">{request.studentName || "Student"} · {request.studentEmail || "No email"}</p></div><span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${request.status === "Accepted" ? "bg-emerald-50 text-emerald-700" : request.status === "Rejected" ? "bg-rose-50 text-rose-700" : request.status === "Archived" || request.status === "Closed" ? "bg-stone-100 text-stone-600" : "bg-orange-50 text-orange-800"}`}>{request.status === "Accepted" ? "✓ Accepted" : request.status === "Rejected" ? "♡ Rejected" : request.status === "Archived" ? "Archived" : request.status === "Closed" ? "Closed" : "◷ Pending"}</span></div><div className="mt-3 space-y-1 wrap-break-word text-sm text-stone-600"><p>Phone: {request.phone || "Not provided"}</p><p>Preferred date: {request.visitDate || "Not provided"}</p></div>{request.status === "Pending" && <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => updateVisitRequest(request.id,"Accepted")} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Accept</button><button type="button" onClick={() => updateVisitRequest(request.id,"Rejected")} className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reject</button></div>}{(request.status === "Accepted" || request.status === "Rejected") && requestView === "active" && <div className="mt-4 flex flex-wrap items-center gap-2"><button type="button" onClick={() => closeAdminRequest(request.id)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50">Close</button><button type="button" onClick={() => updateVisitRequest(request.id,"Archived")} className="rounded-full border border-stone-200 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Archive</button></div>}{request.status === "Archived" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs text-stone-500">Archived record</span><button type="button" onClick={() => updateVisitRequest(request.id,"Rejected")} className="rounded-full border border-orange-200 px-3 py-1.5 text-xs font-semibold text-orange-800">Restore</button><button type="button" onClick={() => deleteAdminRequest(request.id)} className="rounded-full border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700">Delete permanently</button></div>}{request.status === "Closed" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs text-stone-500">Closed record</span><button type="button" onClick={() => deleteAdminRequest(request.id)} className="rounded-full border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700">Delete permanently</button></div>}</article>)}</div>}
               </div>
             )}
           </div>
@@ -1240,7 +1465,7 @@ function App() {
         {showAuth && (
           <div
             className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/60 p-4"
-            onClick={() => setShowAuth(false)}
+            onClick={() => { if (currentUser) setShowAuth(false); }}
           >
             <section
               role="dialog"
@@ -1259,9 +1484,9 @@ function App() {
                     {authMode === "signup" ? "Sign up to get started." : "Log in to your StayHunt account."}
                   </p>
                 </div>
-                <button type="button" onClick={() => setShowAuth(false)} aria-label="Close login" className="rounded-full p-2 hover:bg-orange-50">
+                {currentUser && <button type="button" onClick={() => setShowAuth(false)} aria-label="Close login" className="rounded-full p-2 hover:bg-orange-50">
                   <X size={20} />
-                </button>
+                </button>}
               </div>
 
               <div className="mt-5 grid grid-cols-2 rounded-xl bg-orange-50 p-1 text-sm font-semibold">
@@ -1277,6 +1502,12 @@ function App() {
                   <label className="block text-sm font-semibold">Email address
                     <input required name="email" type="email" autoComplete="email" placeholder="you@example.com" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal outline-none focus:border-orange-600" />
                   </label>
+                  {authMode === "signup" && <label className="block text-sm font-semibold">I want to join as
+                    <select name="accountRole" value={signupRole} onChange={(event) => setSignupRole(event.target.value)} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-3 font-normal">
+                      <option value="student">Student – Find accommodation</option>
+                      <option value="provider">Accommodation provider – List my property</option>
+                    </select>
+                  </label>}
                   <label className="block text-sm font-semibold">Password
                     <input required name="password" type="password" minLength={6} autoComplete={authMode === "signup" ? "new-password" : "current-password"} placeholder="At least 6 characters" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal outline-none focus:border-orange-600" />
                   </label>
@@ -1381,7 +1612,7 @@ function App() {
                 </h2>
                 <p className="mt-5 max-w-2xl leading-7 text-stone-600">
                   Moving to a new city for studies can feel overwhelming.
-                  StayHunt helps students explore PGs and rooms around selected
+                  StayHunt helps students explore PGs and rooms around your
                   colleges and universities in Palampur, compare important
                   details, and shortlist places that suit their needs.
                 </p>
@@ -1422,7 +1653,7 @@ function App() {
                     <div>
                       <p className="font-bold text-stone-800">Student-focused locations</p>
                       <p className="mt-1 text-sm leading-6 text-stone-600">
-                        Explore accommodation around selected institutions in and near Palampur.
+                        Explore accommodation around your institutions in and near Palampur.
                       </p>
                     </div>
                   </div>
