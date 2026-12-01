@@ -24,7 +24,7 @@ import {
   ArrowUp,
   Building2,
   ShieldCheck,
-
+  
 } from "lucide-react";
 import { getFirestoreListings } from "./firestoreTest";
 import { db } from "./firebase";
@@ -72,7 +72,8 @@ const locations = [
 ];
 
 function App() {
-  const [showWelcomeIntro, setShowWelcomeIntro] = useState(false);
+  const [showWelcomeIntro, setShowWelcomeIntro] = useState(true);
+  const [authReady, setAuthReady] = useState(false);
   const [stays, setStays] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -130,13 +131,7 @@ function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
-      if (user) {
-        setShowAuth(false);
-        setShowWelcomeIntro(true);
-      } else {
-        setShowWelcomeIntro(false);
-        setShowAuth(true);
-      }
+      setAuthReady(true);
     });
     return unsubscribe;
   }, []);
@@ -232,6 +227,7 @@ function App() {
 
   useEffect(() => {
     if (!currentUser || isAdmin || accountRole !== "provider") {
+    
       return undefined;
     }
     const providerQuery = query(collection(db, "listings"), where("ownerUid", "==", currentUser.uid));
@@ -344,7 +340,7 @@ function App() {
         setAuthMessage("You are logged in!");
       }
       setShowAuth(false);
-      setShowWelcomeIntro(true);
+      setShowWelcomeIntro(false);
     } catch (err) {
       console.error("Authentication error:", err);
       const messages = {
@@ -832,6 +828,12 @@ function App() {
     }
   }
 
+  function handleExploreStayHunt() {
+    if (!authReady) return;
+    setShowWelcomeIntro(false);
+    if (!currentUser) openAuth("login");
+  }
+
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-[#fffaf5] text-stone-800">
       {showWelcomeIntro && (
@@ -865,7 +867,7 @@ function App() {
             <p className="welcome-text text-xs font-extrabold uppercase tracking-[0.28em] text-[#b64b27]">A little place to call home</p>
             <h1 className="welcome-text mt-3 text-4xl font-black tracking-tight text-[#34231e]" style={{ animationDelay: ".95s" }}>Welcome to <span className="text-[#c64e24]">StayHunt</span></h1>
             <p className="welcome-text mt-3 max-w-xs text-sm leading-6 text-[#806458]" style={{ animationDelay: "1.15s" }}>Find a stay that feels like home. 🏡</p>
-            <button type="button" onClick={() => setShowWelcomeIntro(false)} className="welcome-text mt-7 rounded-full bg-[#c9471d] px-7 py-3.5 text-sm font-bold text-white shadow-[0_9px_24px_rgba(190,70,30,0.24)] transition hover:-translate-y-0.5 hover:bg-[#ad3917]" style={{ animationDelay: "1.35s" }}>Explore StayHunt <span aria-hidden="true">✦</span></button>
+            <button type="button" disabled={!authReady} onClick={handleExploreStayHunt} className="welcome-text mt-7 rounded-full bg-[#c9471d] px-7 py-3.5 text-sm font-bold text-white shadow-[0_9px_24px_rgba(190,70,30,0.24)] transition hover:-translate-y-0.5 hover:bg-[#ad3917] disabled:cursor-wait disabled:opacity-60" style={{ animationDelay: "1.35s" }}>{authReady ? "Explore StayHunt" : "Getting things ready..."} <span aria-hidden="true">✦</span></button>
           </div>
         </div>
       )}
@@ -1464,14 +1466,14 @@ function App() {
 
         {showAuth && (
           <div
-            className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/60 p-4"
+            className="fixed inset-0 z-210 flex min-h-screen items-center justify-center overflow-y-auto bg-[#fffaf5] p-4"
             onClick={() => { if (currentUser) setShowAuth(false); }}
           >
             <section
               role="dialog"
               aria-modal="true"
               aria-label="Login or sign up"
-              className="modal-panel max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+              className="modal-panel my-auto max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-orange-100 bg-white p-6 shadow-[0_24px_80px_rgba(120,65,40,0.14)] sm:p-8"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-4">
