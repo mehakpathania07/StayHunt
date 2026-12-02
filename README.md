@@ -1,16 +1,5 @@
-# React + Vite
+<!-- ═══════════════ HEADER BANNER (animated wave) ═══════════════ --> <div align="center"> <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=220&section=header&text=StayHunt&fontSize=70&fontColor=ffffff&animation=fadeIn&fontAlignY=36&desc=Find%20your%20perfect%20stay%20in%20Himachal%20Pradesh&descSize=18&descAlignY=58" alt="StayHunt banner" width="100%"/> <!-- ═══════════════ TYPING ANIMATION ═══════════════ --> <a href="https://mehakpathania07.github.io/StayHunt/"> <img src="https://readme-typing-svg.demolab.com?font=Poppins&weight=600&size=22&duration=3000&pause=1000&color=F97316&center=true&vCenter=true&width=700&lines=🏠+Rooms%2C+PGs+%26+Hostels+for+Students;📍+Starting+from+Palampur%2C+Himachal+Pradesh;🎓+Explore+stays+near+your+college;✨+Smooth%2C+fast+and+beautifully+animated" alt="Typing animation" /> </a> <br/> <!-- ═══════════════ BADGES ═══════════════ -->
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+<a href="https://mehakpathania07.github.io/StayHunt/"><img src="https://img.shields.io/badge/🚀_Live_Demo-Visit_Now-F97316?style=for-the-badge" alt="Live Demo"/></a> <img src="https://img.shields.io/badge/Made_with-React-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React"/> <img src="https://img.shields.io/badge/Built_with-Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite"/> <img src="https://img.shields.io/badge/Styled_with-Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind"/>
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+<br/> <img src="https://img.shields.io/github/stars/mehakpathania07/StayHunt?style=social" alt="stars"/> <img src="https://img.shields.io/github/forks/mehakpathania07/StayHunt?style=social" alt="forks"/> <img src="https://img.shields.io/github/last-commit/mehakpathania07/StayHunt?color=F97316&label=last%20commit" alt="last commit"/> <img src="https://img.shields.io/github/languages/top/mehakpathania07/StayHunt?color=61DAFB" alt="top language"/> </div> <br/>
