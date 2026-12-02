@@ -908,6 +908,61 @@ function App() {
           .hero-copy h1 { max-width: 12ch; font-size: clamp(2rem, 8vw, 2.45rem); line-height: 1.08; }
           .hero-copy p { font-size: 15px; line-height: 1.6; }
         }
+        /* Mobile layout refinements: prevent clipped content and make controls comfortable to tap. */
+        @media (max-width: 767px) {
+          html, body, #root { width:100%; min-width:0; max-width:100%; overflow-x:clip; }
+          body { -webkit-text-size-adjust:100%; }
+          *, *::before, *::after { box-sizing:border-box; }
+          main, header, footer, section, article { min-width:0; max-width:100%; }
+          img, video, svg { max-width:100%; }
+          input, select, textarea { max-width:100%; min-width:0; font-size:16px !important; }
+          button, a { touch-action:manipulation; }
+          button { min-height:40px; }
+          header { padding-top:env(safe-area-inset-top); }
+          header > div { gap:8px !important; }
+          header a[href="#home"] { font-size:1.42rem !important; }
+          header nav { min-width:0; }
+          main { overflow-x:clip; }
+          main > section { min-width:0; }
+          .hero-copy { min-width:0; }
+          .hero-copy h1 { font-size:clamp(2rem, 9vw, 2.65rem) !important; line-height:1.08 !important; overflow-wrap:anywhere; }
+          .hero-photo { width:100%; max-width:100%; }
+          .hero-photo img { display:block; width:100%; height:clamp(190px, 58vw, 250px) !important; object-fit:cover; }
+          .stay-card { width:100%; min-width:0; }
+          .stay-card > div:first-child { height:clamp(185px, 56vw, 230px) !important; }
+          .stay-card h3, .stay-card p { overflow-wrap:anywhere; }
+          .stay-card .grid { min-width:0; }
+          .stay-card .grid p { min-width:0; font-size:12px; line-height:1.4; }
+          [data-reveal] { transform:translateY(12px); }
+          .welcome-overlay { min-height:100svh !important; padding: max(18px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom)) !important; }
+          .welcome-overlay > div:last-child { max-width: min(100%, 360px); }
+          .welcome-house { width:clamp(116px, 34vw, 150px) !important; height:clamp(116px, 34vw, 150px) !important; margin-bottom:18px !important; border-radius:32px !important; }
+          .welcome-house svg { width:clamp(94px, 28vw, 126px) !important; height:clamp(94px, 28vw, 126px) !important; }
+          .welcome-overlay h1 { font-size:clamp(1.8rem, 8vw, 2.25rem) !important; line-height:1.12 !important; }
+          .welcome-overlay button { min-height:48px; padding:13px 24px !important; }
+          .fixed.inset-0[role="dialog"], .fixed.inset-0 > section[role="dialog"] { max-width:100vw; }
+          .fixed.inset-0.z-80, .fixed.inset-0.z-210 { align-items:flex-start !important; overflow-y:auto !important; padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)) !important; }
+          .fixed.inset-0.z-210 { min-height:100svh !important; }
+          .fixed.inset-0.z-210 > section { width:100% !important; max-width:440px !important; max-height:calc(100svh - 28px) !important; margin:auto !important; padding:22px 18px !important; border-radius:24px !important; }
+          .fixed.inset-0.z-80 > section { max-height:calc(100svh - 28px) !important; width:100% !important; padding:18px !important; }
+          .modal-panel { max-width:100% !important; }
+          form label { display:block; min-width:0; }
+          form input, form select, form textarea { width:100%; min-height:46px; }
+          .overflow-x-auto { -webkit-overflow-scrolling:touch; }
+          .grid { min-width:0; }
+          .grid > * { min-width:0; }
+          footer { padding-left:18px !important; padding-right:18px !important; }
+          .fixed.bottom-5.right-4 { right:12px !important; bottom:calc(12px + env(safe-area-inset-bottom)) !important; }
+        }
+        @media (max-width: 390px) {
+          header > div { padding-left:12px !important; padding-right:12px !important; }
+          header a[href="#home"] { font-size:1.28rem !important; }
+          .stay-card > div:first-child { height:180px !important; }
+          .stay-card .p-5 { padding:14px !important; }
+          .stay-card h3 { font-size:1.05rem !important; }
+          .stay-card .grid.grid-cols-2 { column-gap:8px !important; }
+          .stay-card .grid.grid-cols-2 p { font-size:11px !important; }
+        }
         @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; } .cloud { display:none !important; } [data-reveal] { opacity:1; transform:none; } }
       `}</style>
       <header className="sticky top-0 z-30 border-b border-orange-100 bg-white/95 backdrop-blur">
@@ -1655,7 +1710,7 @@ function App() {
                     <div>
                       <p className="font-bold text-stone-800">Student-focused locations</p>
                       <p className="mt-1 text-sm leading-6 text-stone-600">
-                        Explore accommodation around your institutions in and near Palampur.
+                        Explore accommodation around institutions in and near Palampur.
                       </p>
                     </div>
                   </div>
