@@ -24,11 +24,19 @@ import {
   ArrowUp,
   Building2,
   ShieldCheck,
-  
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { getFirestoreListings } from "./firestoreTest";
+import {
+  FACILITY_SUGGESTIONS,
+  FURNITURE_SUGGESTIONS,
+  splitFurnishingAndFacilities,
+} from "./data/listingsCatalog";
 import { auth, db } from "./firebase";
 import InteractiveBackdrop from "./components/InteractiveBackdrop";
+import PuppyLoader from "./components/PuppyLoader";
+import ThemeToggle from "./components/ThemeToggle";
 import confetti from "canvas-confetti";
 import {
   addDoc,
@@ -69,8 +77,34 @@ const locations = [
   "Panchrukhi",
 ];
 
+function toggleTagInCsv(currentCsv, tag) {
+  const items = String(currentCsv || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const exists = items.some((item) => item.toLowerCase() === tag.toLowerCase());
+  const next = exists
+    ? items.filter((item) => item.toLowerCase() !== tag.toLowerCase())
+    : [...items, tag];
+  return next.join(", ");
+}
+
+function hasCsvTag(currentCsv, tag) {
+  return String(currentCsv || "")
+    .split(",")
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(tag.toLowerCase());
+}
+
 function App() {
-  const [showWelcomeIntro, setShowWelcomeIntro] = useState(true);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return window.localStorage.getItem("stayhunt-theme") === "night" ? "night" : "light";
+    } catch {
+      return "light";
+    }
+  });
   const [authReady, setAuthReady] = useState(!auth);
   const [stays, setStays] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -84,7 +118,9 @@ function App() {
   const [bookingError, setBookingError] = useState("");
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const bookingSubmittingRef = useRef(false);
-  const heroRef = useRef(null);
+  const [cardPhotoIndex, setCardPhotoIndex] = useState({});
+  const [closingModal, setClosingModal] = useState(null);
+  const modalCloseTimerRef = useRef(null);
   const [toastMessage, setToastMessage] = useState("");
   const toastTimerRef = useRef(null);
   const [roomType, setRoomType] = useState("All types");
@@ -112,6 +148,8 @@ function App() {
   const [providerListings, setProviderListings] = useState([]);
   const [providerMessage, setProviderMessage] = useState("");
   const [providerSaving, setProviderSaving] = useState(false);
+  const [providerFurniture, setProviderFurniture] = useState("");
+  const [providerFacilities, setProviderFacilities] = useState("");
   const [adminChecking, setAdminChecking] = useState(true);
   const [showAdminDashboard, setShowAdminDashboard] = useState(false);
   const [adminTab, setAdminTab] = useState("overview");
@@ -124,9 +162,28 @@ function App() {
   const [editingListingId, setEditingListingId] = useState(null);
   const [listingForm, setListingForm] = useState({
     name: "", location: "Palampur", institution: "Sri Sai University",
-    type: "Girls PG", rent: "", image: "", description: "", bathroom: "",
+    type: "Girls PG", rent: "", image: "", description: "", bathroom: "Attached",
     meals: "", furnished: "", furnitureDetails: "", beds: "", imageUrls: "", facilities: "", availability: "Available",
   });
+  useEffect(() => {
+    const isNight = theme === "night";
+    document.documentElement.classList.toggle("dark", isNight);
+    document.documentElement.style.colorScheme = isNight ? "dark" : "light";
+    try {
+      window.localStorage.setItem("stayhunt-theme", theme);
+    } catch {
+      // Ignore storage write errors in private mode
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", isNight ? "#0f1326" : "#fff4e9");
+    }
+  }, [theme]);
+
+  function toggleTheme() {
+    setTheme((prev) => (prev === "night" ? "light" : "night"));
+  }
+
   useEffect(() => {
     if (!auth) {
       return undefined;
@@ -156,7 +213,10 @@ function App() {
     return () => observer.disconnect();
   }, [stays.length, showWishlist, loading]);
 
-  useEffect(() => () => window.clearTimeout(toastTimerRef.current), []);
+  useEffect(() => () => {
+    window.clearTimeout(toastTimerRef.current);
+    window.clearTimeout(modalCloseTimerRef.current);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => setShowBackToTop(window.scrollY > 420);
@@ -346,7 +406,6 @@ function App() {
         setAuthMessage("You are logged in!");
       }
       setShowAuth(false);
-      setShowWelcomeIntro(false);
     } catch (err) {
       console.error("Authentication error:", err);
       const messages = {
@@ -369,7 +428,6 @@ function App() {
       if (auth) await signOut(auth);
       setCurrentUser(null);
       setShowProfile(false);
-      setShowWelcomeIntro(false);
       setShowAuth(true);
       setAuthMode("login");
     } catch (err) {
@@ -437,14 +495,13 @@ function App() {
 
   const filteredStays = useMemo(() => {
     return stays.filter((stay) => {
-      if (stay.status && stay.status !== "Approved") return false;
+      const normalizedStatus = typeof stay.status === "string" ? stay.status.trim() : "";
+      if (normalizedStatus && normalizedStatus !== "Approved") return false;
       const name = String(stay.name || stay.title || "");
-      const location = String(stay.location || "Palampur");
-      const college = String(stay.institution || "");
-      const type = String(stay.type || stay.roomType || "");
-      const facilities = Array.isArray(stay.facilities)
-        ? stay.facilities
-        : [];
+      const location = String(stay.location || "Palampur").trim();
+      const college = String(stay.institution || "").trim();
+      const type = String(stay.type || stay.roomType || "").trim();
+      const { facilityItems } = splitFurnishingAndFacilities(stay);
 
       const rent = Number(stay.rent ?? stay.price ?? 0);
 
@@ -455,21 +512,23 @@ function App() {
         locationFilter === "All locations" || location.toLowerCase() === locationFilter.toLowerCase();
 
       const matchesType =
-        roomType === "All types" || type === roomType;
+        roomType === "All types" || type.toLowerCase() === roomType.toLowerCase();
 
       const matchesRent = rent <= Number(maxRent);
 
       const matchesWifi =
         !wifiOnly ||
-        facilities.some((facility) =>
-          String(facility).toLowerCase().includes("wi-fi") ||
-          String(facility).toLowerCase().includes("wifi")
-        );
+        facilityItems.some((facility) => {
+          const lower = String(facility).toLowerCase();
+          return lower.includes("wi-fi") || lower.includes("wifi");
+        });
 
+      const mealsLower = String(stay.meals || "").toLowerCase();
       const matchesMeals =
         !mealsOnly ||
         stay.meals === true ||
-        String(stay.meals || "").toLowerCase().includes("meal");
+        (!mealsLower.includes("not") &&
+          (mealsLower.includes("available") || mealsLower.includes("meal") || mealsLower.includes("yes")));
 
       return (
         matchesSearch &&
@@ -533,7 +592,13 @@ function App() {
     setProviderSaving(true);
     setProviderMessage("");
     const mainImage = String(form.get("image") || "").trim();
-    const images = [mainImage, ...String(form.get("images") || "").split(/[\\n,]+/).map((item) => item.trim())].filter((item, index, list) => item && list.indexOf(item) === index);
+    const images = [mainImage, ...String(form.get("images") || "").split(/[\n,]+/).map((item) => item.trim())].filter((item, index, list) => item && list.indexOf(item) === index);
+    const bathroom = String(form.get("bathroom") || "Attached").trim();
+    const { furnitureItems, facilityItems } = splitFurnishingAndFacilities({
+      furnitureDetails: providerFurniture,
+      facilities: providerFacilities,
+      bathroom,
+    });
     try {
       await addDoc(collection(db, "listings"), {
         name,
@@ -541,12 +606,13 @@ function App() {
         institution: String(form.get("institution") || "").trim(),
         type: String(form.get("type") || "Private Room"),
         rent,
-        image: mainImage,
+        image: images[0] || "",
         images,
         beds: String(form.get("beds") || "").trim(),
+        bathroom,
         furnished: String(form.get("furnished") || ""),
-        furnitureDetails: String(form.get("furnitureDetails") || "").split(",").map((item) => item.trim()).filter(Boolean),
-        facilities: String(form.get("facilities") || "").split(",").map((item) => item.trim()).filter(Boolean),
+        furnitureDetails: furnitureItems,
+        facilities: facilityItems,
         meals: String(form.get("meals") || ""),
         description: String(form.get("description") || "").trim(),
         availability: "Available",
@@ -557,7 +623,10 @@ function App() {
         updatedAt: serverTimestamp(),
       });
       event.currentTarget.reset();
+      setProviderFurniture("");
+      setProviderFacilities("");
       setProviderMessage("Your listing was submitted for admin approval. It will appear publicly after approval.");
+      await loadListings();
     } catch (err) {
       console.error("Provider listing submission failed:", err);
       setProviderMessage("Could not submit listing. Check Firestore permissions and try again.");
@@ -593,12 +662,13 @@ function App() {
     setEditingListingId(null);
     setListingForm({
       name: "", location: "Palampur", institution: "Sri Sai University",
-      type: "Girls PG", rent: "", image: "", description: "", bathroom: "",
+      type: "Girls PG", rent: "", image: "", description: "", bathroom: "Attached",
       meals: "", furnished: "", furnitureDetails: "", beds: "", imageUrls: "", facilities: "", availability: "Available",
     });
   }
 
   function startEditListing(stay) {
+    const { furnitureItems, facilityItems } = splitFurnishingAndFacilities(stay);
     setEditingListingId(stay.id);
     setListingForm({
       name: stay.name || stay.title || "",
@@ -608,13 +678,13 @@ function App() {
       rent: String(stay.rent ?? stay.price ?? ""),
       image: stay.image || stay.imageUrl || "",
       description: stay.description || "",
-      bathroom: stay.bathroom || "",
+      bathroom: stay.bathroom || "Attached",
       meals: stay.meals === true ? "Available" : String(stay.meals || ""),
       furnished: stay.furnished || "",
-      furnitureDetails: Array.isArray(stay.furnitureDetails) ? stay.furnitureDetails.join(", ") : String(stay.furnitureDetails || ""),
+      furnitureDetails: furnitureItems.join(", "),
       beds: String(stay.beds || ""),
       imageUrls: Array.isArray(stay.images) ? stay.images.join("\n") : "",
-      facilities: Array.isArray(stay.facilities) ? stay.facilities.join(", ") : "",
+      facilities: facilityItems.join(", "),
       availability: stay.availability || "Available",
     });
     setAdminTab("listings");
@@ -626,21 +696,31 @@ function App() {
     if (!isAdmin || !db) return;
     setListingSaving(true);
     setAdminMessage("");
+    const { furnitureItems, facilityItems } = splitFurnishingAndFacilities({
+      furnitureDetails: listingForm.furnitureDetails,
+      facilities: listingForm.facilities,
+      bathroom: listingForm.bathroom,
+    });
+    const combinedImages = [
+      listingForm.image.trim(),
+      ...listingForm.imageUrls.split(/[\n,]+/).map((value) => value.trim()),
+    ].filter((value, index, array) => value && array.indexOf(value) === index);
+
     const payload = {
       name: listingForm.name.trim(),
       location: listingForm.location.trim(),
       institution: listingForm.institution.trim(),
       type: listingForm.type,
       rent: Number(listingForm.rent),
-      image: listingForm.image.trim(),
-      images: [listingForm.image.trim(), ...listingForm.imageUrls.split(/[\n,]+/).map((value) => value.trim())].filter((value, index, array) => value && array.indexOf(value) === index),
+      image: combinedImages[0] || "",
+      images: combinedImages,
       description: listingForm.description.trim(),
-      bathroom: listingForm.bathroom,
+      bathroom: listingForm.bathroom || "Attached",
       meals: listingForm.meals,
       furnished: listingForm.furnished,
-      furnitureDetails: listingForm.furnitureDetails.split(",").map((value) => value.trim()).filter(Boolean),
+      furnitureDetails: furnitureItems,
       beds: listingForm.beds.trim(),
-      facilities: listingForm.facilities.split(",").map((value) => value.trim()).filter(Boolean),
+      facilities: facilityItems,
       availability: listingForm.availability,
       status: "Approved",
       ownerUid: currentUser.uid,
@@ -648,12 +728,13 @@ function App() {
     };
 
     try {
-      if (editingListingId) {
+      const isCurated = String(editingListingId || "").startsWith("curated-");
+      if (editingListingId && !isCurated) {
         await updateDoc(doc(db, "listings", editingListingId), payload);
         setAdminMessage("Listing updated successfully.");
       } else {
         await addDoc(collection(db, "listings"), { ...payload, createdAt: serverTimestamp() });
-        setAdminMessage("New listing added successfully.");
+        setAdminMessage(isCurated ? "Curated listing saved to your database." : "New listing added successfully.");
       }
       resetListingForm();
       await loadListings();
@@ -666,7 +747,13 @@ function App() {
   }
 
   async function removeListing(listingId) {
-    if (!isAdmin || !db || !window.confirm("Delete this listing permanently?")) return;
+    if (!isAdmin || !window.confirm("Delete this listing permanently?")) return;
+    if (String(listingId).startsWith("curated-")) {
+      setStays((prev) => prev.filter((item) => item.id !== listingId));
+      setAdminMessage("Listing hidden from active view.");
+      return;
+    }
+    if (!db) return;
     try {
       await deleteDoc(doc(db, "listings", listingId));
       setAdminMessage("Listing deleted.");
@@ -838,220 +925,140 @@ function App() {
     }
   }
 
-  function handleExploreStayHunt() {
-    if (!authReady) return;
-    setShowWelcomeIntro(false);
-    if (!currentUser) openAuth("login");
+  function closeWithAnimation(modalName, finishClose) {
+    setClosingModal(modalName);
+    window.clearTimeout(modalCloseTimerRef.current);
+    modalCloseTimerRef.current = window.setTimeout(() => {
+      finishClose();
+      setClosingModal(null);
+    }, 180);
   }
 
-  function handleHeroPointerMove(event) {
-    if (event.pointerType !== "mouse" || !heroRef.current) return;
-    const rect = heroRef.current.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    const nx = (x / Math.max(rect.width, 1) - 0.5) * 2;
-    const ny = (y / Math.max(rect.height, 1) - 0.5) * 2;
-    heroRef.current.style.setProperty("--hero-mx", nx.toFixed(3));
-    heroRef.current.style.setProperty("--hero-my", ny.toFixed(3));
-    heroRef.current.style.setProperty("--hero-px", `${x}px`);
-    heroRef.current.style.setProperty("--hero-py", `${y}px`);
+  function cycleCardPhoto(stayId, total, delta, event) {
+    event.stopPropagation();
+    setCardPhotoIndex((prev) => ({
+      ...prev,
+      [stayId]: (((prev[stayId] ?? 0) + delta) % total + total) % total,
+    }));
   }
 
-  function handleHeroPointerLeave() {
-    if (!heroRef.current) return;
-    heroRef.current.style.setProperty("--hero-mx", "0");
-    heroRef.current.style.setProperty("--hero-my", "0");
-  }
-
-  function handleCardPointerMove(event) {
-    if (event.pointerType !== "mouse") return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty("--card-x", `${event.clientX - rect.left}px`);
-    event.currentTarget.style.setProperty("--card-y", `${event.clientY - rect.top}px`);
+  function setCardPhoto(stayId, index, event) {
+    event.stopPropagation();
+    setCardPhotoIndex((prev) => ({ ...prev, [stayId]: index }));
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#fffaf5] text-stone-800">
-      <InteractiveBackdrop />
-      {showWelcomeIntro && (
-        <div className="welcome-overlay fixed inset-0 z-200 flex min-h-100svh items-center justify-center overflow-hidden bg-[#fff0e8] px-5" role="dialog" aria-label="Welcome to StayHunt">
-          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            <span className="welcome-float text-3xl" style={{ left: "7%", "--duration": "6.2s", "--delay": "-.4s", "--drift": "25px" }}>☁️</span>
-            <span className="welcome-float text-2xl" style={{ left: "19%", "--duration": "5.7s", "--delay": "-2.1s", "--drift": "-18px" }}>🫧</span>
-            <span className="welcome-float text-2xl" style={{ left: "34%", "--duration": "6.5s", "--delay": "-1.2s", "--drift": "20px" }}>✨</span>
-            <span className="welcome-float text-3xl" style={{ left: "51%", "--duration": "5.9s", "--delay": "-3s", "--drift": "-22px" }}>🧸</span>
-            <span className="welcome-float text-2xl" style={{ left: "68%", "--duration": "6.4s", "--delay": "-1.8s", "--drift": "16px" }}>💗</span>
-            <span className="welcome-float text-3xl" style={{ left: "83%", "--duration": "5.8s", "--delay": "-2.7s", "--drift": "-20px" }}>☁️</span>
-            <span className="welcome-float text-2xl" style={{ left: "93%", "--duration": "6.1s", "--delay": "-.9s", "--drift": "14px" }}>🫧</span>
-            <span className="welcome-twinkle absolute left-[17%] top-[22%] text-xl text-[#d77a50]">✦</span>
-            <span className="welcome-twinkle absolute right-[18%] top-[27%] text-2xl text-[#d77a50]" style={{ animationDelay: ".7s" }}>✧</span>
-            <span className="welcome-twinkle absolute bottom-[24%] left-[23%] text-lg text-[#d77a50]" style={{ animationDelay: "1.1s" }}>✦</span>
-            <span className="welcome-twinkle absolute bottom-[28%] right-[24%] text-xl text-[#d77a50]" style={{ animationDelay: ".35s" }}>✧</span>
-            <div className="absolute -left-20 top-16 h-52 w-52 rounded-full bg-[#f8d5c4]/55 blur-3xl" />
-            <div className="absolute -right-20 bottom-12 h-56 w-56 rounded-full bg-[#f4c5b4]/45 blur-3xl" />
-          </div>
-          <div className="relative z-10 flex w-full max-w-sm flex-col items-center text-center">
-            <div className="welcome-house relative mb-5 flex h-44 w-44 items-center justify-center rounded-[2.5rem] bg-[#f8dfd2]/80 shadow-[0_18px_55px_rgba(166,75,43,0.12)]">
-              <svg viewBox="0 0 180 160" className="h-36 w-36 drop-shadow-sm" role="img" aria-label="A little home with a heart window">
-                <path d="M22 76 L90 18 L158 76" fill="none" stroke="#bd542d" strokeWidth="15" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M43 68 V139 Q43 145 50 145 H130 Q137 145 137 139 V68 L90 29 Z" fill="#d8754e" />
-                <path d="M90 112 C78 98 61 87 61 73 C61 60 77 54 90 69 C103 54 119 60 119 73 C119 87 102 99 90 112Z" fill="#fff4ec" />
-                <path d="M31 76 L90 25 L149 76" fill="none" stroke="#f3b99f" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" opacity=".9" />
-              </svg>
-              <span className="welcome-twinkle absolute -right-2 top-5 text-2xl text-[#c75b32]">✦</span>
-              <span className="welcome-twinkle absolute -left-3 bottom-8 text-xl text-[#c75b32]" style={{ animationDelay: ".8s" }}>✧</span>
-            </div>
-            <p className="welcome-text text-xs font-extrabold uppercase tracking-[0.28em] text-[#b64b27]">A little place to call home</p>
-            <h1 className="welcome-text mt-3 text-4xl font-black tracking-tight text-[#34231e]" style={{ animationDelay: ".95s" }}>Welcome to <span className="text-[#c64e24]">StayHunt</span></h1>
-            <p className="welcome-text mt-3 max-w-xs text-sm leading-6 text-[#806458]" style={{ animationDelay: "1.15s" }}>Find a stay that feels like home. 🏡</p>
-            <button type="button" disabled={!authReady} onClick={handleExploreStayHunt} className="welcome-text mt-7 rounded-full bg-[#c9471d] px-7 py-3.5 text-sm font-bold text-white shadow-[0_9px_24px_rgba(190,70,30,0.24)] transition hover:-translate-y-0.5 hover:bg-[#ad3917] disabled:cursor-wait disabled:opacity-60" style={{ animationDelay: "1.35s" }}>{authReady ? "Explore StayHunt" : "Getting things ready..."} <span aria-hidden="true">✦</span></button>
-          </div>
+    <div className="relative min-h-screen w-full overflow-x-clip bg-[#fffaf5] text-stone-800 transition-colors duration-300 dark:bg-[#0f1326] dark:text-[#faf3eb]">
+      <InteractiveBackdrop theme={theme} />
+      {!authReady && (
+        <div
+          className="fixed inset-0 z-200 flex min-h-[100svh] items-center justify-center bg-[#fff5eb]/95 px-5 backdrop-blur-sm transition-colors duration-300 dark:bg-[#0f1326]/95"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Loading StayHunt"
+        >
+          <PuppyLoader
+            message="Just a paw-se while we find your stay!"
+            subMessage="Getting StayHunt ready for you..."
+          />
         </div>
       )}
       <style>{`
-        html, body, #root { max-width: 100%; overflow-x: hidden; scroll-behavior: smooth; }
+        html, body, #root { max-width: 100%; overflow-x: clip; scroll-behavior: smooth; background-color: #fffaf5; transition: background-color .4s ease, color .35s ease; }
+        html.dark, html.dark body, html.dark #root { background-color: #0f1326; }
         img { max-width: 100%; } button, a { -webkit-tap-highlight-color: transparent; }
-        @keyframes fadeUp { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes floatPhoto { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
-        @keyframes driftCloud { from { transform: translateX(-8vw); } to { transform: translateX(110vw); } }
-        @keyframes heartPop { 0% { transform: scale(1); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
-        @keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes floatPhoto { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+        @keyframes driftCloud { from { transform: translateX(-14vw); } to { transform: translateX(112vw); } }
+        @keyframes heartPop { 0% { transform: scale(1); } 45% { transform: scale(1.38); } 100% { transform: scale(1); } }
+        @keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes backdropOut { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes modalOut { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(10px) scale(.97); } }
         @keyframes emptyHeartFloat { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-7px) rotate(4deg); } }
         @keyframes softPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(194,65,12,.12); } 50% { box-shadow: 0 0 0 12px rgba(194,65,12,0); } }
-        @keyframes welcomeFade { from { opacity: 1; visibility: visible; } to { opacity: 0; visibility: hidden; } }
-        @keyframes welcomeHouse { 0% { opacity: 0; transform: translateY(18px) scale(.72); } 55% { opacity: 1; transform: translateY(-5px) scale(1.06); } 75% { transform: translateY(2px) scale(.98); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
-        @keyframes welcomeText { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes welcomeFloat { 0% { opacity: 0; transform: translate3d(0,22px,0) rotate(-8deg) scale(.8); } 18% { opacity: .95; } 100% { opacity: 0; transform: translate3d(var(--drift, 18px),-115vh,0) rotate(18deg) scale(1.12); } }
-        @keyframes welcomeTwinkle { 0%,100% { opacity: .25; transform: scale(.7) rotate(0); } 50% { opacity: 1; transform: scale(1.18) rotate(18deg); } }
-        .welcome-overlay { opacity: 1; visibility: visible; }
-        .welcome-house { animation: welcomeHouse .95s cubic-bezier(.2,.8,.2,1) both; }
-        .welcome-text { animation: welcomeText .7s .75s both; }
-        .welcome-float { position:absolute; bottom:-8vh; pointer-events:none; animation:welcomeFloat var(--duration,5.8s) ease-in infinite; animation-delay:var(--delay,0s); }
-        .welcome-twinkle { animation:welcomeTwinkle 2.1s ease-in-out infinite; }
+        @keyframes warmGradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+        @keyframes cozyWashDrift { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(2.5vw,2vh,0) scale(1.06); } }
+        @keyframes sparkleDrift { 0%,100% { opacity: 0.28; transform: translateY(0) scale(0.85); } 50% { opacity: 0.85; transform: translateY(-10px) scale(1.18); } }
+        @keyframes nightStarTwinkle { 0%,100% { opacity: 0.28; transform: scale(0.82); } 50% { opacity: 0.98; transform: scale(1.22); } }
+        @keyframes themeIconSpin { from { transform: rotate(-28deg) scale(0.82); } to { transform: rotate(0deg) scale(1); } }
+        @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+        @keyframes pinBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        @keyframes pinPulse { 0% { opacity: 0.6; transform: scale(0.8); } 100% { opacity: 0; transform: scale(1.9); } }
+        @keyframes puppyWalkBob { 0%,100% { transform: translate(70px, 18px) rotate(-0.7deg); } 50% { transform: translate(70px, 14.5px) rotate(0.7deg); } }
+        @keyframes puppyLegA { 0%,100% { transform: rotate(-16deg); } 50% { transform: rotate(16deg); } }
+        @keyframes puppyLegB { 0%,100% { transform: rotate(16deg); } 50% { transform: rotate(-16deg); } }
+        @keyframes puppyTailWag { 0%,100% { transform: rotate(-16deg); } 50% { transform: rotate(24deg); } }
+        @keyframes puppyEarBob { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(7deg); } }
+        @keyframes puppyShadow { 0%,100% { transform: scaleX(1); opacity: 0.85; } 50% { transform: scaleX(0.86); opacity: 0.6; } }
+        @keyframes puppyPawFade { 0%,100% { opacity: 0.16; transform: scale(0.9); } 50% { opacity: 0.82; transform: scale(1.06); } }
+        .puppy-walk-bob { animation: puppyWalkBob .56s ease-in-out infinite; }
+        .puppy-leg-a { animation: puppyLegA .56s ease-in-out infinite; }
+        .puppy-leg-b { animation: puppyLegB .56s ease-in-out infinite; }
+        .puppy-tail-wag { animation: puppyTailWag .42s ease-in-out infinite; }
+        .puppy-ear-bob { animation: puppyEarBob .56s ease-in-out infinite; }
+        .puppy-shadow { animation: puppyShadow .56s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+        .puppy-paw-1 { animation: puppyPawFade 1.12s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+        .puppy-paw-2 { animation: puppyPawFade 1.12s .56s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+        .theme-icon-spin { animation: themeIconSpin .28s cubic-bezier(.16,1,.3,1); }
         .empty-wishlist-icon { animation: emptyHeartFloat 3s ease-in-out infinite, softPulse 3s ease-in-out infinite; }
         .empty-state-bob { animation: emptyHeartFloat 3.4s ease-in-out infinite; }
         .floating-action { animation: fadeUp .25s ease-out both; box-shadow: 0 10px 28px rgba(124,45,18,.18); }
-        .hero-enter { animation: fadeUp .75s both; } .hero-enter-2 { animation: fadeUp .8s .12s both; } .hero-enter-3 { animation: fadeUp .8s .24s both; } .hero-photo { animation: floatPhoto 6s ease-in-out infinite; }
-        [data-reveal] { opacity: 0; transform: translateY(20px); transition: opacity .65s ease, transform .65s ease; }
-        [data-reveal].is-visible { opacity: 1; transform: translateY(0); }
-        .stay-card { position: relative; }
-        .stay-card:hover img { transform: scale(1.045); } .stay-card img { transition: transform .55s ease; }
-        .heart-pop { animation: heartPop .38s ease; } .modal-panel { animation: modalIn .22s ease-out both; }
-        .cloud { position:absolute; width:100px; height:28px; border-radius:999px; background:rgba(255,255,255,.58); filter:blur(.2px); animation:driftCloud 42s linear infinite; }
-        .cloud:before,.cloud:after { content:""; position:absolute; bottom:8px; border-radius:50%; background:inherit; } .cloud:before { width:38px;height:38px;left:17px; } .cloud:after { width:48px;height:48px;left:43px; }
-        @keyframes orbDriftA { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(5vw,4vh,0) scale(1.08); } }
-        @keyframes orbDriftB { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(-5vw,5vh,0) scale(1.12); } }
-        @keyframes orbDriftC { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(4vw,-5vh,0) scale(1.06); } }
-        .ambient-dot-grid {
-          background-image: radial-gradient(rgba(194, 65, 12, 0.11) 1px, transparent 1px);
-          background-size: 28px 28px;
-          mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, rgba(0, 0, 0, 0.7), transparent 100%);
-          -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, rgba(0, 0, 0, 0.7), transparent 100%);
+        .hero-warm-bg {
+          background: linear-gradient(128deg, #fff5eb 0%, #ffe6d1 46%, #fff2e4 100%);
+          background-size: 165% 165%;
+          animation: warmGradientShift 16s ease-in-out infinite;
+          transition: background .45s ease;
         }
-        .ambient-orb {
+        html.dark .hero-warm-bg {
+          background: linear-gradient(132deg, #0d1124 0%, #1c193a 48%, #31213d 100%);
+          background-size: 165% 165%;
+        }
+        .cozy-ambient-wash { position: absolute; border-radius: 9999px; filter: blur(78px); pointer-events: none; will-change: transform; transition: background .5s ease, opacity .5s ease; }
+        .cozy-wash-top { top: -8rem; left: -6rem; width: 28rem; height: 28rem; background: radial-gradient(circle, rgba(251, 146, 60, 0.16), rgba(254, 215, 170, 0.08) 65%, transparent 78%); animation: cozyWashDrift 18s ease-in-out infinite; }
+        .cozy-wash-mid { top: 38%; right: -8rem; width: 26rem; height: 26rem; background: radial-gradient(circle, rgba(253, 186, 116, 0.16), rgba(255, 237, 213, 0.08) 65%, transparent 78%); animation: cozyWashDrift 22s ease-in-out infinite reverse; }
+        .cozy-wash-low { bottom: -8rem; left: 20%; width: 30rem; height: 22rem; background: radial-gradient(circle, rgba(251, 146, 60, 0.12), transparent 76%); animation: cozyWashDrift 20s ease-in-out infinite; }
+        html.dark .cozy-wash-top { background: radial-gradient(circle, rgba(139, 92, 246, 0.18), rgba(245, 158, 11, 0.08) 65%, transparent 78%); }
+        html.dark .cozy-wash-mid { background: radial-gradient(circle, rgba(244, 143, 108, 0.14), rgba(109, 40, 217, 0.1) 65%, transparent 78%); }
+        html.dark .cozy-wash-low { background: radial-gradient(circle, rgba(251, 191, 119, 0.11), transparent 76%); }
+        .cozy-float-sparkle {
           position: absolute;
           border-radius: 9999px;
-          filter: blur(72px);
-          will-change: transform;
+          background: radial-gradient(circle, #fb923c 0%, #fed7aa 65%, transparent 100%);
+          box-shadow: 0 0 10px 2px rgba(251, 146, 60, 0.35);
+          animation: sparkleDrift 5.8s ease-in-out infinite;
         }
-        .ambient-orb-1 {
-          top: -8rem;
-          left: -6rem;
-          width: 28rem;
-          height: 28rem;
-          background: radial-gradient(circle, rgba(251, 146, 60, 0.24), rgba(253, 186, 116, 0.08) 65%, transparent 75%);
-          animation: orbDriftA 18s ease-in-out infinite;
-        }
-        .ambient-orb-2 {
-          top: 28%;
-          right: -8rem;
-          width: 30rem;
-          height: 30rem;
-          background: radial-gradient(circle, rgba(244, 114, 182, 0.13), rgba(251, 146, 60, 0.14) 55%, transparent 75%);
-          animation: orbDriftB 22s ease-in-out infinite;
-        }
-        .ambient-orb-3 {
-          bottom: -10rem;
-          left: 22%;
-          width: 32rem;
-          height: 24rem;
-          background: radial-gradient(circle, rgba(253, 186, 116, 0.22), rgba(234, 88, 12, 0.06) 65%, transparent 78%);
-          animation: orbDriftC 20s ease-in-out infinite;
-        }
-        .cursor-spotlight {
-          position: fixed;
-          left: 0;
-          top: 0;
-          width: 520px;
-          height: 520px;
+        .night-twinkle-star {
+          position: absolute;
           border-radius: 9999px;
-          opacity: 0;
-          transition: opacity 0.35s ease;
-          background: radial-gradient(circle, rgba(251, 146, 60, 0.16) 0%, rgba(249, 115, 22, 0.07) 38%, transparent 72%);
-          will-change: transform, opacity;
+          background: radial-gradient(circle, #fffbeb 0%, #fde68a 60%, transparent 100%);
+          box-shadow: 0 0 8px 1.5px rgba(253, 230, 138, 0.45);
+          animation: nightStarTwinkle 4s ease-in-out infinite;
         }
-        .cursor-ring {
-          width: 34px;
-          height: 34px;
-          border-radius: 9999px;
-          border: 1.5px solid rgba(194, 65, 12, 0.38);
-          background: rgba(251, 146, 60, 0.05);
-          opacity: 0;
-          transition: width 0.22s ease, height 0.22s ease, border-color 0.22s ease, background-color 0.22s ease, opacity 0.25s ease;
-          will-change: transform, width, height, opacity;
-        }
-        .cursor-ring[data-active="true"] {
-          width: 50px;
-          height: 50px;
-          border-color: rgba(194, 65, 12, 0.65);
-          background: rgba(251, 146, 60, 0.11);
-        }
-        .cursor-dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 9999px;
-          background: #c2410c;
-          opacity: 0;
-          transition: opacity 0.25s ease;
-          will-change: transform, opacity;
-        }
-        @media (hover: hover) and (pointer: fine) {
-          .hero-spotlight-glow {
-            opacity: 0;
-            transition: opacity 0.35s ease;
-            background: radial-gradient(460px circle at var(--hero-px, 50%) var(--hero-py, 40%), rgba(255, 255, 255, 0.55), rgba(251, 146, 60, 0.14) 45%, transparent 75%);
-          }
-          .hero-section:hover .hero-spotlight-glow { opacity: 1; }
-          .hero-parallax-photo {
-            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-            transform: translate3d(calc(var(--hero-mx, 0) * -10px), calc(var(--hero-my, 0) * -8px), 0);
-          }
-          .hero-mountains-parallax {
-            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-            transform: translate3d(calc(var(--hero-mx, 0) * 14px), calc(var(--hero-my, 0) * 6px), 0);
-          }
-          .interactive-spotlight-card { position: relative; overflow: hidden; }
-          .interactive-spotlight-card::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            border-radius: inherit;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-            background: radial-gradient(280px circle at var(--card-x, 50%) var(--card-y, 50%), rgba(251, 146, 60, 0.14), transparent 70%);
-          }
-          .interactive-spotlight-card:hover::after { opacity: 1; }
-        }
+        .hero-dotted-path { animation: dashFlow 4s linear infinite; }
+        .hero-pin-bob { animation: pinBob 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+        .hero-pin-ring { animation: pinPulse 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+        .hero-enter { animation: fadeUp .75s both; } .hero-enter-2 { animation: fadeUp .8s .12s both; } .hero-enter-3 { animation: fadeUp .8s .24s both; } .hero-photo { animation: floatPhoto 6s ease-in-out infinite; }
+        [data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+        [data-reveal].is-visible { opacity: 1; transform: translateY(0); }
+        .stay-card { position: relative; transition: transform .26s ease, box-shadow .26s ease, border-color .26s ease, background-color .35s ease; }
+        .stay-card:hover { box-shadow: 0 20px 44px -18px rgba(154, 52, 18, 0.18); border-color: rgba(251, 146, 60, 0.52); }
+        html.dark .stay-card:hover { box-shadow: 0 22px 46px -18px rgba(245, 158, 11, 0.2), 0 14px 28px -12px rgba(0, 0, 0, 0.48); border-color: rgba(251, 191, 119, 0.48); }
+        .stay-card:hover img { transform: scale(1.035); } .stay-card img { transition: transform .5s ease; }
+        .heart-pop { animation: heartPop .38s ease; }
+        .modal-backdrop { animation: backdropIn .2s ease-out both; }
+        .modal-backdrop.is-closing { animation: backdropOut .18s ease-in forwards; }
+        .modal-panel { animation: modalIn .22s cubic-bezier(.18,.89,.32,1.12) both; }
+        .modal-panel.is-closing { animation: modalOut .18s ease-in forwards; }
+        .cloud { position:absolute; width:104px; height:28px; border-radius:999px; background:rgba(255,255,255,.72); filter:blur(.2px); animation:driftCloud 46s linear infinite; transition: background-color .45s ease; }
+        html.dark .cloud { background: rgba(186, 173, 219, 0.13); }
+        .cloud:before,.cloud:after { content:""; position:absolute; bottom:8px; border-radius:50%; background:inherit; } .cloud:before { width:38px;height:38px;left:18px; } .cloud:after { width:50px;height:50px;left:43px; }
+        .nav-pill-link { position: relative; transition: background-color .2s ease, color .2s ease, transform .18s ease; }
+        .nav-pill-link:hover { transform: translateY(-1px); }
         @media (max-width: 767px) {
-          .ambient-orb { filter: blur(56px); opacity: 0.75; }
-          .ambient-orb-1 { width: 16rem; height: 16rem; top: -4rem; left: -4rem; }
-          .ambient-orb-2 { width: 17rem; height: 17rem; right: -5rem; }
-          .ambient-orb-3 { width: 18rem; height: 14rem; bottom: -5rem; }
-          .cursor-spotlight, .cursor-ring, .cursor-dot, .hero-spotlight-glow { display: none !important; }
           .hero-photo { animation: none !important; border-radius: 24px; }
           .hero-photo img { height: 210px !important; object-position: center 54%; }
-          .hero-clouds, .hero-mountains { display: none !important; }
+          .hero-mountains { height: 5.5rem !important; opacity: 0.96; }
           .hero-copy h1 { max-width: 12ch; font-size: clamp(2rem, 8vw, 2.45rem); line-height: 1.08; }
           .hero-copy p { font-size: 15px; line-height: 1.6; }
         }
@@ -1064,7 +1071,7 @@ function App() {
           img, video, svg { max-width:100%; }
           input, select, textarea { max-width:100%; min-width:0; font-size:16px !important; }
           button, a { touch-action:manipulation; }
-          button { min-height:40px; }
+          button:not(.compact-dot) { min-height:40px; }
           header { padding-top:env(safe-area-inset-top); }
           header > div { gap:8px !important; }
           header a[href="#home"] { font-size:1.42rem !important; }
@@ -1076,17 +1083,10 @@ function App() {
           .hero-photo { width:100%; max-width:100%; }
           .hero-photo img { display:block; width:100%; height:clamp(190px, 58vw, 250px) !important; object-fit:cover; }
           .stay-card { width:100%; min-width:0; }
-          .stay-card > div:first-child { height:clamp(185px, 56vw, 230px) !important; }
           .stay-card h3, .stay-card p { overflow-wrap:anywhere; }
           .stay-card .grid { min-width:0; }
           .stay-card .grid p { min-width:0; font-size:12px; line-height:1.4; }
           [data-reveal] { transform:translateY(12px); }
-          .welcome-overlay { min-height:100svh !important; padding: max(18px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom)) !important; }
-          .welcome-overlay > div:last-child { max-width: min(100%, 360px); }
-          .welcome-house { width:clamp(116px, 34vw, 150px) !important; height:clamp(116px, 34vw, 150px) !important; margin-bottom:18px !important; border-radius:32px !important; }
-          .welcome-house svg { width:clamp(94px, 28vw, 126px) !important; height:clamp(94px, 28vw, 126px) !important; }
-          .welcome-overlay h1 { font-size:clamp(1.8rem, 8vw, 2.25rem) !important; line-height:1.12 !important; }
-          .welcome-overlay button { min-height:48px; padding:13px 24px !important; }
           .fixed.inset-0[role="dialog"], .fixed.inset-0 > section[role="dialog"] { max-width:100vw; }
           .fixed.inset-0.z-80, .fixed.inset-0.z-210 { align-items:flex-start !important; overflow-y:auto !important; padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)) !important; }
           .fixed.inset-0.z-210 { min-height:100svh !important; }
@@ -1104,61 +1104,69 @@ function App() {
         @media (max-width: 390px) {
           header > div { padding-left:12px !important; padding-right:12px !important; }
           header a[href="#home"] { font-size:1.28rem !important; }
-          .stay-card > div:first-child { height:180px !important; }
           .stay-card .p-5 { padding:14px !important; }
           .stay-card h3 { font-size:1.05rem !important; }
           .stay-card .grid.grid-cols-2 { column-gap:8px !important; }
           .stay-card .grid.grid-cols-2 p { font-size:11px !important; }
         }
-        @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; } .cloud, .cursor-spotlight, .cursor-ring, .cursor-dot, .hero-spotlight-glow { display:none !important; } [data-reveal] { opacity:1; transform:none; } }
+        @media (prefers-reduced-motion: reduce) {
+          *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
+          .cloud, .cozy-float-sparkle, .hero-dotted-path, .hero-pin-ring { display:none !important; }
+          .puppy-walk-bob, .puppy-leg-a, .puppy-leg-b, .puppy-tail-wag, .puppy-ear-bob, .puppy-shadow, .puppy-paw-1, .puppy-paw-2 { animation: none !important; }
+          [data-reveal] { opacity:1; transform:none; }
+        }
       `}</style>
-      <header className="sticky top-0 z-30 border-b border-orange-100 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-4">
-          <a href="#home" onClick={() => setMobileMenuOpen(false)} className="shrink-0 text-[1.65rem] font-extrabold tracking-tight sm:text-2xl">
-            Stay<span className="text-orange-700">Hunt</span><span className="ml-1 inline-block align-top text-orange-500"><Sparkles size={13} /></span>
+      <header className="sticky top-0 z-30 border-b border-orange-100 bg-white/95 backdrop-blur transition-colors duration-300 dark:border-[#2e294e] dark:bg-[#141830]/92">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-5 sm:py-4">
+          <a href="#home" onClick={() => setMobileMenuOpen(false)} className="shrink-0 whitespace-nowrap text-[1.65rem] font-extrabold tracking-tight transition hover:opacity-90 sm:text-2xl dark:text-[#faf3eb]">
+            Stay<span className="text-orange-700 dark:text-[#fbbf77]">Hunt</span><span className="ml-1 inline-block align-top text-orange-500 dark:text-[#fbbf77]"><Sparkles size={13} /></span>
           </a>
           <nav className="hidden items-center gap-2 md:flex lg:gap-3">
-            <button type="button" onClick={openStays} className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold hover:bg-orange-50 hover:text-orange-700"><Search size={16} /> Explore</button>
-            <button type="button" onClick={openWishlist} className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold hover:bg-orange-50 hover:text-orange-700 ${showWishlist ? "text-orange-700" : ""}`}><Heart size={17} className={showWishlist ? "fill-rose-500 text-rose-500" : ""} /> Wishlist <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs text-orange-800">{wishlist.length}</span></button>
-            <a href="#about" className="rounded-full px-3 py-2 text-sm font-semibold hover:bg-orange-50 hover:text-orange-700">About</a>
-            {currentUser && accountRole === "provider" && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowProviderDashboard(true); setShowWishlist(false); setShowAdminDashboard(false); }} className="rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50"><Building2 size={15} className="mr-1 inline" /> Provider Dashboard</button>}
-            {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setShowWishlist(false); setShowProviderDashboard(false); }} className="rounded-full bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-800"><span className="mr-1">✿</span> Admin Dashboard</button>}
-            {currentUser && !isAdmin && !adminChecking && <button type="button" onClick={() => setShowMyRequests(true)} className="rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50">My Requests{studentRequests.filter((item) => item.status === "Pending").length > 0 ? ` (${studentRequests.filter((item) => item.status === "Pending").length})` : ""}</button>}
-            {currentUser ? <div className="relative"><button type="button" onClick={() => setShowProfile((open) => !open)} aria-label="Open profile menu" aria-expanded={showProfile} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 bg-white text-stone-700 transition hover:border-orange-500 hover:bg-orange-50"><UserRound size={20} /></button>{showProfile && <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-orange-100 bg-white p-4 shadow-xl"><p className="font-bold">My Profile</p><p className="mt-1 break-all text-sm text-slate-500">{currentUser.displayName || currentUser.email || "Signed in"}</p><div className="my-3 border-t border-slate-100" /><button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50"><LogOut size={17} /> Logout</button></div>}</div> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setAuthError(""); setShowAuth(true); }} className="rounded-full border border-orange-200 px-3 py-2.5 text-sm font-semibold text-orange-800 hover:bg-orange-50">Join as Provider</button><button type="button" onClick={() => openAuth("login")} className="rounded-full bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-800">Login</button></>}
+            <button type="button" onClick={openStays} className="nav-pill-link inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold hover:bg-orange-50 hover:text-orange-700 dark:text-[#e9e2f2] dark:hover:bg-[#23264a] dark:hover:text-[#fbbf77]"><Search size={16} /> Explore</button>
+            <button type="button" onClick={openWishlist} className={`nav-pill-link inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold hover:bg-orange-50 hover:text-orange-700 dark:text-[#e9e2f2] dark:hover:bg-[#23264a] dark:hover:text-[#fbbf77] ${showWishlist ? "text-orange-700 dark:text-[#fbbf77]" : ""}`}><Heart size={17} className={showWishlist ? "fill-rose-500 text-rose-500" : ""} /> Wishlist <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs text-orange-800 dark:bg-[#282b52] dark:text-[#fbbf77]">{wishlist.length}</span></button>
+            <a href="#about" className="nav-pill-link shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold hover:bg-orange-50 hover:text-orange-700 dark:text-[#e9e2f2] dark:hover:bg-[#23264a] dark:hover:text-[#fbbf77]">About</a>
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
+            {currentUser && accountRole === "provider" && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowProviderDashboard(true); setShowWishlist(false); setShowAdminDashboard(false); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]"><Building2 size={15} className="mr-1 inline" /> Provider Dashboard</button>}
+            {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setShowWishlist(false); setShowProviderDashboard(false); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_4px_16px_rgba(245,158,11,0.25)]"><span className="mr-1">✿</span> Admin Dashboard</button>}
+            {currentUser && !isAdmin && !adminChecking && <button type="button" onClick={() => setShowMyRequests(true)} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">My Requests{studentRequests.filter((item) => item.status === "Pending").length > 0 ? ` (${studentRequests.filter((item) => item.status === "Pending").length})` : ""}</button>}
+            {currentUser ? <div className="relative"><button type="button" onClick={() => setShowProfile((open) => !open)} aria-label="Open profile menu" aria-expanded={showProfile} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 bg-white text-stone-700 transition hover:border-orange-500 hover:bg-orange-50 dark:border-[#3e3766] dark:bg-[#1e2240] dark:text-[#faf3eb] dark:hover:border-[#fbbf77] dark:hover:bg-[#272b52]"><UserRound size={20} /></button>{showProfile && <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-orange-100 bg-white p-4 shadow-xl dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#faf3eb]"><p className="font-bold">My Profile</p><p className="mt-1 break-all text-sm text-slate-500 dark:text-[#a69ec0]">{currentUser.displayName || currentUser.email || "Signed in"}</p><div className="my-3 border-t border-slate-100 dark:border-[#2e294e]" /><button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 dark:text-rose-300 dark:hover:bg-rose-950/50"><LogOut size={17} /> Logout</button></div>}</div> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setAuthError(""); setShowAuth(true); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-orange-200 px-3 py-2.5 text-sm font-semibold text-orange-800 hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">Join as Provider</button><button type="button" onClick={() => openAuth("login")} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_4px_16px_rgba(245,158,11,0.25)]">Login</button></>}
           </nav>
-          <button type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-orange-200 bg-white text-orange-800 md:hidden" aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}>{mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}</button>
+          <div className="flex items-center gap-2 md:hidden">
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
+            <button type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-orange-200 bg-white text-orange-800 transition-colors dark:border-[#3e3766] dark:bg-[#191d36] dark:text-[#fbbf77]" aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}>{mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}</button>
+          </div>
         </div>
-        {mobileMenuOpen && <div className="border-t border-orange-100 bg-white px-4 py-3 shadow-lg md:hidden"><div className="mx-auto grid max-w-7xl grid-cols-2 gap-2">
-          <button type="button" onClick={() => { openStays(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl bg-orange-50 px-3 py-3 text-sm font-semibold text-orange-900"><Search size={17} /> Explore</button>
-          <button type="button" onClick={() => { openWishlist(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl bg-orange-50 px-3 py-3 text-sm font-semibold text-orange-900"><Heart size={17} /> Wishlist ({wishlist.length})</button>
-          <a href="#about" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 rounded-2xl bg-orange-50 px-3 py-3 text-sm font-semibold text-orange-900">About</a>
-          {currentUser && accountRole === "provider" && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowProviderDashboard(true); setShowAdminDashboard(false); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900">Provider Dashboard</button>}
-          {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setMobileMenuOpen(false); setShowProviderDashboard(false); }} className="rounded-2xl bg-orange-700 px-3 py-3 text-sm font-semibold text-white">✿ Admin Dashboard</button>}
-          {currentUser && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowMyRequests(true); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900">My Requests</button>}
-          {currentUser ? <button type="button" onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl border border-rose-200 px-3 py-3 text-sm font-semibold text-rose-700"><LogOut size={17} /> Logout</button> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setShowAuth(true); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900">Join as Provider</button><button type="button" onClick={() => { openAuth("login"); setMobileMenuOpen(false); }} className="rounded-2xl bg-orange-700 px-3 py-3 text-sm font-semibold text-white">Login</button></>}
+        {mobileMenuOpen && <div className="border-t border-orange-100 bg-white px-4 py-3 shadow-lg transition-colors dark:border-[#2e294e] dark:bg-[#141830] md:hidden"><div className="mx-auto grid max-w-7xl grid-cols-2 gap-2">
+          <button type="button" onClick={() => { openStays(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl bg-orange-50 px-3 py-3 text-sm font-semibold text-orange-900 dark:bg-[#222546] dark:text-[#faf3eb]"><Search size={17} /> Explore</button>
+          <button type="button" onClick={() => { openWishlist(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl bg-orange-50 px-3 py-3 text-sm font-semibold text-orange-900 dark:bg-[#222546] dark:text-[#faf3eb]"><Heart size={17} /> Wishlist ({wishlist.length})</button>
+          <a href="#about" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 rounded-2xl bg-orange-50 px-3 py-3 text-sm font-semibold text-orange-900 dark:bg-[#222546] dark:text-[#faf3eb]">About</a>
+          {currentUser && accountRole === "provider" && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowProviderDashboard(true); setShowAdminDashboard(false); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900 dark:border-[#3e3766] dark:text-[#f6d9b8]">Provider Dashboard</button>}
+          {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setMobileMenuOpen(false); setShowProviderDashboard(false); }} className="rounded-2xl bg-orange-700 px-3 py-3 text-sm font-semibold text-white dark:bg-[#d9622b]">✿ Admin Dashboard</button>}
+          {currentUser && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowMyRequests(true); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900 dark:border-[#3e3766] dark:text-[#f6d9b8]">My Requests</button>}
+          {currentUser ? <button type="button" onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl border border-rose-200 px-3 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/60 dark:text-rose-300"><LogOut size={17} /> Logout</button> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setShowAuth(true); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900 dark:border-[#3e3766] dark:text-[#f6d9b8]">Join as Provider</button><button type="button" onClick={() => { openAuth("login"); setMobileMenuOpen(false); }} className="rounded-2xl bg-orange-700 px-3 py-3 text-sm font-semibold text-white dark:bg-[#d9622b]">Login</button></>}
         </div></div>}
       </header>
 
       {showMyRequests && currentUser && !isAdmin && (
-        <div className="fixed inset-0 z-80 flex items-center justify-center bg-stone-900/50 p-4" onClick={() => setShowMyRequests(false)}>
-          <section role="dialog" aria-modal="true" aria-label="My visit requests" className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-[#fffaf5] p-5 shadow-2xl sm:p-7" onClick={(event) => event.stopPropagation()}>
+        <div className={`modal-backdrop fixed inset-0 z-80 flex items-center justify-center bg-stone-900/50 p-4 dark:bg-black/65 ${closingModal === "requests" ? "is-closing" : ""}`} onClick={() => closeWithAnimation("requests", () => setShowMyRequests(false))}>
+          <section role="dialog" aria-modal="true" aria-label="My visit requests" className={`modal-panel max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-[#fffaf5] p-5 shadow-2xl sm:p-7 dark:border dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#faf3eb] ${closingModal === "requests" ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}>
             <div className="mb-5 flex items-start justify-between gap-3">
-              <div><p className="text-xs font-bold uppercase tracking-widest text-orange-700">StayHunt</p><h2 className="mt-1 text-2xl font-extrabold">My Visit Requests</h2><p className="mt-1 text-sm text-stone-600">Track the status of your property visit requests.</p></div>
-              <button type="button" onClick={() => setShowMyRequests(false)} aria-label="Close requests" className="rounded-full p-2 hover:bg-orange-100"><X size={20} /></button>
+              <div><p className="text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-[#fbbf77]">StayHunt</p><h2 className="mt-1 text-2xl font-extrabold">My Visit Requests</h2><p className="mt-1 text-sm text-stone-600 dark:text-[#cfc7de]">Track the status of your property visit requests.</p></div>
+              <button type="button" onClick={() => closeWithAnimation("requests", () => setShowMyRequests(false))} aria-label="Close requests" className="rounded-full p-2 hover:bg-orange-100 dark:hover:bg-[#272b52]"><X size={20} /></button>
             </div>
             {studentRequests.length === 0 ? (
-              <div className="rounded-2xl border border-orange-100 bg-white p-8 text-center"><CalendarDays className="mx-auto mb-3 text-orange-700" size={30} /><p className="font-bold">No visit requests yet</p><p className="mt-1 text-sm text-stone-600">Your submitted visit requests will appear here.</p></div>
+              <div className="rounded-2xl border border-orange-100 bg-white p-8 text-center dark:border-[#342e57] dark:bg-[#222546]"><CalendarDays className="mx-auto mb-3 text-orange-700 dark:text-[#fbbf77]" size={30} /><p className="font-bold">No visit requests yet</p><p className="mt-1 text-sm text-stone-600 dark:text-[#cfc7de]">Your submitted visit requests will appear here.</p></div>
             ) : (
               <div className="space-y-3">{studentRequests.map((request) => (
-                <article key={request.id} className="rounded-2xl border border-orange-100 bg-white p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold text-stone-800">{request.listingName || "Stay visit"}</h3><p className="mt-1 text-sm text-stone-500">Preferred date: {request.visitDate || "Not specified"}</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${request.status === "Accepted" ? "bg-green-50 text-green-700" : request.status === "Rejected" ? "bg-red-50 text-red-700" : "bg-orange-50 text-orange-800"}`}>{request.status === "Accepted" ? "✓ Accepted" : request.status === "Rejected" ? "♡ Rejected" : request.status === "Archived" ? "Archived" : "◷ Pending"}</span></div>
-                  {request.status === "Accepted" && <p className="mt-3 inline-flex items-center gap-2 text-sm text-emerald-700"><CheckCircle2 size={17} /> Your visit request has been accepted.</p>}
-                  {request.status === "Rejected" && <p className="mt-3 text-sm text-red-700">Your visit request was not accepted. You can explore other stays.</p>}
-                  {request.status === "Archived" && <p className="mt-3 text-sm text-stone-600">This request has been archived by the admin. Its record is safely retained.</p>}
-                  {request.status === "Closed" && <p className="mt-3 text-sm text-stone-600">You closed this request.</p>}
-                  {(!request.status || request.status === "Pending") && <p className="mt-3 inline-flex items-center gap-2 text-sm text-stone-600"><Clock3 size={16} /> Your request is waiting for admin review.</p>}
-                  {(request.status === "Accepted" || request.status === "Rejected" || request.status === "Archived") && <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => closeStudentRequest(request.id)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50">Close</button><button type="button" onClick={() => deleteStudentRequest(request.id)} className="rounded-full border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Delete</button></div>}
-                  {request.status === "Closed" && <button type="button" onClick={() => deleteStudentRequest(request.id)} className="mt-4 rounded-full border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Delete permanently</button>}
+                <article key={request.id} className="rounded-2xl border border-orange-100 bg-white p-4 dark:border-[#342e57] dark:bg-[#222546]">
+                  <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold text-stone-800 dark:text-[#faf3eb]">{request.listingName || "Stay visit"}</h3><p className="mt-1 text-sm text-stone-500 dark:text-[#a69ec0]">Preferred date: {request.visitDate || "Not specified"}</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${request.status === "Accepted" ? "bg-green-50 text-green-700 dark:bg-emerald-950/60 dark:text-emerald-300" : request.status === "Rejected" ? "bg-red-50 text-red-700 dark:bg-rose-950/60 dark:text-rose-300" : "bg-orange-50 text-orange-800 dark:bg-[#2e2b54] dark:text-[#fbbf77]"}`}>{request.status === "Accepted" ? "✓ Accepted" : request.status === "Rejected" ? "♡ Rejected" : request.status === "Archived" ? "Archived" : "◷ Pending"}</span></div>
+                  {request.status === "Accepted" && <p className="mt-3 inline-flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-300"><CheckCircle2 size={17} /> Your visit request has been accepted.</p>}
+                  {request.status === "Rejected" && <p className="mt-3 text-sm text-red-700 dark:text-rose-300">Your visit request was not accepted. You can explore other stays.</p>}
+                  {request.status === "Archived" && <p className="mt-3 text-sm text-stone-600 dark:text-[#cfc7de]">This request has been archived by the admin. Its record is safely retained.</p>}
+                  {request.status === "Closed" && <p className="mt-3 text-sm text-stone-600 dark:text-[#cfc7de]">You closed this request.</p>}
+                  {(!request.status || request.status === "Pending") && <p className="mt-3 inline-flex items-center gap-2 text-sm text-stone-600 dark:text-[#cfc7de]"><Clock3 size={16} /> Your request is waiting for admin review.</p>}
+                  {(request.status === "Accepted" || request.status === "Rejected" || request.status === "Archived") && <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => closeStudentRequest(request.id)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50 dark:border-[#443c70] dark:text-[#f6d9b8] dark:hover:bg-[#2a2e58]">Close</button><button type="button" onClick={() => deleteStudentRequest(request.id)} className="rounded-full border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-300 dark:hover:bg-rose-950/40">Delete</button></div>}
+                  {request.status === "Closed" && <button type="button" onClick={() => deleteStudentRequest(request.id)} className="mt-4 rounded-full border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-300 dark:hover:bg-rose-950/40">Delete permanently</button>}
                 </article>
               ))}</div>
             )}
@@ -1167,114 +1175,173 @@ function App() {
       )}
 
       {showProviderDashboard && currentUser && accountRole === "provider" && !isAdmin && (
-        <section className="fixed inset-0 z-70 overflow-y-auto bg-[#fffaf5]">
-          <div className="sticky top-0 z-10 border-b border-orange-100 bg-white/95 backdrop-blur">
+        <section className="fixed inset-0 z-70 overflow-y-auto bg-[#fffaf5] transition-colors duration-300 dark:bg-[#0f1326] dark:text-[#faf3eb]">
+          <div className="sticky top-0 z-10 border-b border-orange-100 bg-white/95 backdrop-blur transition-colors dark:border-[#2e294e] dark:bg-[#141830]/95">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
-              <div><p className="text-xs font-bold uppercase tracking-widest text-orange-700">StayHunt Partner</p><h1 className="text-xl font-extrabold sm:text-2xl">Accommodation Provider</h1></div>
-              <button type="button" onClick={() => setShowProviderDashboard(false)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold hover:bg-orange-50">Back to website</button>
+              <div><p className="text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-[#fbbf77]">StayHunt Partner</p><h1 className="text-xl font-extrabold sm:text-2xl">Accommodation Provider</h1></div>
+              <button type="button" onClick={() => setShowProviderDashboard(false)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">Back to website</button>
             </div>
           </div>
           <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[.9fr_1.1fr]">
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl border border-orange-100 bg-white p-4"><p className="text-sm text-stone-500">My listings</p><p className="mt-1 text-3xl font-extrabold text-orange-800">{providerListings.length}</p></div>
-                <div className="rounded-2xl border border-orange-100 bg-white p-4"><p className="text-sm text-stone-500">Awaiting approval</p><p className="mt-1 text-3xl font-extrabold text-orange-800">{providerListings.filter((item) => item.status === "Pending").length}</p></div>
+                <div className="rounded-2xl border border-orange-100 bg-white p-4 dark:border-[#342e57] dark:bg-[#191d36]"><p className="text-sm text-stone-500 dark:text-[#a69ec0]">My listings</p><p className="mt-1 text-3xl font-extrabold text-orange-800 dark:text-[#fbbf77]">{providerListings.length}</p></div>
+                <div className="rounded-2xl border border-orange-100 bg-white p-4 dark:border-[#342e57] dark:bg-[#191d36]"><p className="text-sm text-stone-500 dark:text-[#a69ec0]">Awaiting approval</p><p className="mt-1 text-3xl font-extrabold text-orange-800 dark:text-[#fbbf77]">{providerListings.filter((item) => item.status === "Pending").length}</p></div>
               </div>
-              <form onSubmit={createProviderListing} className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
-                <p className="text-xs font-bold uppercase tracking-widest text-orange-700">Add your property</p><h2 className="mt-1 text-xl font-extrabold">Create an accommodation listing</h2>
+              <form onSubmit={createProviderListing} className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm dark:border-[#342e57] dark:bg-[#191d36]">
+                <p className="text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-[#fbbf77]">Add your property</p><h2 className="mt-1 text-xl font-extrabold">Create an accommodation listing</h2>
                 <div className="mt-4 space-y-3">
-                  <label className="block text-sm font-semibold">Property / PG name<input required name="name" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="e.g. Sunrise Girls PG" /></label>
-                  <div className="grid grid-cols-2 gap-3"><label className="block text-sm font-semibold">Location<input required name="location" defaultValue="Palampur" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" /></label><label className="block text-sm font-semibold">Monthly rent (₹)<input required name="rent" type="number" min="1" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" /></label></div>
-                  <div className="grid grid-cols-2 gap-3"><label className="block text-sm font-semibold">Accommodation type<select name="type" className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal"><option>Girls PG</option><option>Boys PG</option><option>Private Room</option><option>Shared Room</option><option>Hostel</option></select></label><label className="block text-sm font-semibold">Beds in room<input name="beds" type="number" min="1" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="e.g. 2" /></label></div>
-                  <label className="block text-sm font-semibold">Nearby institution<input name="institution" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="College / university name" /></label>
-                  <label className="block text-sm font-semibold">Main photo URL<input name="image" type="url" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="https://..." /></label>
-                  <label className="block text-sm font-semibold">More photo URLs (one per line)<textarea name="images" rows="2" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="Room, kitchen, washroom photos..." /></label>
-                  <div className="grid grid-cols-2 gap-3"><label className="block text-sm font-semibold">Furnishing<select name="furnished" className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal"><option value="">Select</option><option>Fully furnished</option><option>Semi-furnished</option><option>Unfurnished</option></select></label><label className="block text-sm font-semibold">Meals<select name="meals" className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal"><option value="">Not specified</option><option>Available</option><option>Not included</option></select></label></div>
-                  <label className="block text-sm font-semibold">Furniture included (comma separated)<input name="furnitureDetails" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="Bed, mattress, wardrobe, study table" /></label>
-                  <label className="block text-sm font-semibold">Facilities (comma separated)<input name="facilities" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="Wi-Fi, laundry, parking" /></label>
-                  <label className="block text-sm font-semibold">Description<textarea name="description" rows="3" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" /></label>
-                  <button disabled={providerSaving} className="w-full rounded-xl bg-orange-700 px-4 py-3 font-bold text-white hover:bg-orange-800 disabled:opacity-60">{providerSaving ? "Submitting..." : "Submit for admin approval"}</button>
+                  <label className="block text-sm font-semibold">Property / PG name<input required name="name" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="e.g. Sunrise Girls PG" /></label>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">Location<input required name="location" defaultValue="Palampur" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label><label className="block text-sm font-semibold">Monthly rent (₹)<input required name="rent" type="number" min="1" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label></div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">Accommodation type<select name="type" className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option>Girls PG</option><option>Boys PG</option><option>Private Room</option><option>Shared Room</option><option>Hostel</option></select></label><label className="block text-sm font-semibold">Beds in room<input name="beds" type="number" min="1" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="e.g. 2" /></label></div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">Nearby institution<input name="institution" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="College / university name" /></label><label className="block text-sm font-semibold">Bathroom<select name="bathroom" className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option value="Attached">Attached</option><option value="Common">Common</option></select></label></div>
+                  <label className="block text-sm font-semibold">Main photo URL<input name="image" type="url" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="https://..." /></label>
+                  <label className="block text-sm font-semibold">More photo URLs (one per line)<textarea name="images" rows="2" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Room, kitchen, washroom photos..." /></label>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">Furnishing<select name="furnished" className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option value="">Select</option><option>Fully furnished</option><option>Semi-furnished</option><option>Unfurnished</option></select></label><label className="block text-sm font-semibold">Meals<select name="meals" className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option value="">Not specified</option><option>Available</option><option>Not included</option></select></label></div>
+                  <div className="rounded-2xl border border-orange-100 bg-[#fffaf5] p-3.5 dark:border-[#3a3361] dark:bg-[#222546]">
+                    <label className="block text-sm font-semibold text-stone-800 dark:text-[#faf3eb]">Furnished With (room furniture only)
+                      <input name="furnitureDetails" value={providerFurniture} onChange={(e) => setProviderFurniture(e.target.value)} className="mt-1.5 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Bed, Mattress, Wardrobe, Study Table, Chair" />
+                    </label>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {FURNITURE_SUGGESTIONS.map((item) => (
+                        <button key={`prov-furn-${item}`} type="button" onClick={() => setProviderFurniture((prev) => toggleTagInCsv(prev, item))} className={`compact-dot rounded-full border px-2.5 py-1 text-xs font-semibold transition ${hasCsvTag(providerFurniture, item) ? "border-orange-600 bg-orange-600 text-white dark:border-[#ea743d] dark:bg-[#d9622b]" : "border-orange-200 bg-white text-stone-700 hover:bg-orange-50 dark:border-[#423b6b] dark:bg-[#191d36] dark:text-[#e5ddf0] dark:hover:bg-[#2a2e56]"}`}>{item}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-[#383a5c] dark:bg-[#1e2242]">
+                    <label className="block text-sm font-semibold text-stone-800 dark:text-[#faf3eb]">Facilities &amp; Amenities
+                      <input name="facilities" value={providerFacilities} onChange={(e) => setProviderFacilities(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Wi-Fi, Parking, Separate Kitchen, Laundry, Power Backup" />
+                    </label>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {FACILITY_SUGGESTIONS.map((item) => (
+                        <button key={`prov-fac-${item}`} type="button" onClick={() => setProviderFacilities((prev) => toggleTagInCsv(prev, item))} className={`compact-dot rounded-full border px-2.5 py-1 text-xs font-semibold transition ${hasCsvTag(providerFacilities, item) ? "border-stone-800 bg-stone-800 text-white dark:border-[#fbbf77] dark:bg-[#fbbf77] dark:text-[#141830]" : "border-slate-200 bg-white text-stone-700 hover:bg-slate-100 dark:border-[#423b6b] dark:bg-[#191d36] dark:text-[#e5ddf0] dark:hover:bg-[#2a2e56]"}`}>{item}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <label className="block text-sm font-semibold">Description<textarea name="description" rows="3" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label>
+                  <button disabled={providerSaving} className="w-full rounded-xl bg-orange-700 px-4 py-3 font-bold text-white hover:bg-orange-800 disabled:opacity-60 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]">{providerSaving ? "Submitting..." : "Submit for admin approval"}</button>
                 </div>
               </form>
-              {providerMessage && <p role="status" className="rounded-xl border border-orange-200 bg-white p-3 text-sm text-stone-700">{providerMessage}</p>}
+              {providerMessage && <p role="status" className="rounded-xl border border-orange-200 bg-white p-3 text-sm text-stone-700 dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#cfc7de]">{providerMessage}</p>}
             </div>
-            <div className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
-              <h2 className="text-xl font-extrabold">My accommodation listings</h2><p className="mt-1 text-sm text-stone-500">Listings are published after administrator approval.</p>
-              <div className="mt-4 space-y-3">{providerListings.length === 0 ? <div className="rounded-2xl bg-orange-50 p-7 text-center"><Building2 className="mx-auto mb-2 text-orange-700" size={30}/><p className="font-bold">Your first stay starts here</p><p className="mt-1 text-sm text-stone-600">Add your property using the form.</p></div> : providerListings.map((item) => <article key={item.id} className="rounded-2xl border border-orange-100 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold">{item.name}</h3><p className="mt-1 text-sm text-stone-500">{item.location} · ₹{Number(item.rent || 0).toLocaleString("en-IN")} / month</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${item.status === "Approved" ? "bg-emerald-50 text-emerald-700" : item.status === "Rejected" ? "bg-rose-50 text-rose-700" : "bg-orange-50 text-orange-800"}`}>{item.status || "Pending review"}</span></div><label className="mt-3 block text-sm font-semibold">Availability<select value={item.availability || "Available"} onChange={(event) => updateProviderAvailability(item.id, event.target.value)} className="mt-1 rounded-xl border border-orange-100 bg-white px-3 py-2 font-normal"><option>Available</option><option>Full</option></select></label></article>)}</div>
+            <div className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm dark:border-[#342e57] dark:bg-[#191d36]">
+              <h2 className="text-xl font-extrabold">My accommodation listings</h2><p className="mt-1 text-sm text-stone-500 dark:text-[#a69ec0]">Listings are published after administrator approval.</p>
+              <div className="mt-4 space-y-3">{providerListings.length === 0 ? <div className="rounded-2xl bg-orange-50 p-7 text-center dark:bg-[#222546]"><Building2 className="mx-auto mb-2 text-orange-700 dark:text-[#fbbf77]" size={30}/><p className="font-bold">Your first stay starts here</p><p className="mt-1 text-sm text-stone-600 dark:text-[#cfc7de]">Add your property using the form.</p></div> : providerListings.map((item) => {
+                const { furnitureItems, facilityItems } = splitFurnishingAndFacilities(item);
+                return (
+                  <article key={item.id} className="rounded-2xl border border-orange-100 p-4 dark:border-[#342e57] dark:bg-[#222546]">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="wrap-break-word font-bold">{item.name}</h3>
+                        <p className="mt-1 text-sm text-stone-500 dark:text-[#a69ec0]">{item.location} · ₹{Number(item.rent || 0).toLocaleString("en-IN")} / month</p>
+                      </div>
+                      <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${item.status === "Approved" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" : item.status === "Rejected" ? "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300" : "bg-orange-50 text-orange-800 dark:bg-[#2e2b54] dark:text-[#fbbf77]"}`}>{item.status || "Pending review"}</span>
+                    </div>
+                    {(furnitureItems.length > 0 || facilityItems.length > 0) && (
+                      <div className="mt-3 space-y-2 border-t border-orange-50 pt-3 dark:border-[#342e57]">
+                        {furnitureItems.length > 0 && <p className="text-xs text-stone-600 dark:text-[#cfc7de]"><strong className="text-orange-800 dark:text-[#fbbf77]">Furnished With:</strong> {furnitureItems.join(", ")}</p>}
+                        {facilityItems.length > 0 && <p className="text-xs text-stone-600 dark:text-[#cfc7de]"><strong className="text-slate-700 dark:text-[#e9e2f2]">Facilities:</strong> {facilityItems.join(", ")}</p>}
+                      </div>
+                    )}
+                    <label className="mt-3 block text-sm font-semibold">Availability<select value={item.availability || "Available"} onChange={(event) => updateProviderAvailability(item.id, event.target.value)} className="mt-1 rounded-xl border border-orange-100 bg-white px-3 py-2 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option>Available</option><option>Full</option></select></label>
+                  </article>
+                );
+              })}</div>
             </div>
           </div>
         </section>
       )}
 
       {showAdminDashboard && isAdmin && (
-        <section className="fixed inset-0 z-70 overflow-y-auto bg-[#fffaf5]">
-          <div className="sticky top-0 z-10 border-b border-orange-100 bg-white/95 backdrop-blur">
+        <section className="fixed inset-0 z-70 overflow-y-auto bg-[#fffaf5] transition-colors duration-300 dark:bg-[#0f1326] dark:text-[#faf3eb]">
+          <div className="sticky top-0 z-10 border-b border-orange-100 bg-white/95 backdrop-blur transition-colors dark:border-[#2e294e] dark:bg-[#141830]/95">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-orange-700">StayHunt</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-[#fbbf77]">StayHunt</p>
                 <h1 className="text-xl font-extrabold sm:text-2xl">Admin Dashboard</h1>
               </div>
-              <button type="button" onClick={() => setShowAdminDashboard(false)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-orange-50">Back to website</button>
+              <button type="button" onClick={() => setShowAdminDashboard(false)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">Back to website</button>
             </div>
           </div>
           <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
             <div className="mb-6 flex flex-wrap gap-2">
               {[{id:"overview",label:"Overview"},{id:"listings",label:"Manage Listings"},{id:"requests",label:"Visit Requests"}].map((tab) => (
-                <button key={tab.id} type="button" onClick={() => { setAdminTab(tab.id); setAdminMessage(""); }} className={`rounded-full px-4 py-2 text-sm font-semibold ${adminTab === tab.id ? "bg-orange-700 text-white" : "border border-orange-200 bg-white text-stone-700 hover:bg-orange-50"}`}>{tab.label}</button>
+                <button key={tab.id} type="button" onClick={() => { setAdminTab(tab.id); setAdminMessage(""); }} className={`rounded-full px-4 py-2 text-sm font-semibold ${adminTab === tab.id ? "bg-orange-700 text-white dark:bg-[#d9622b]" : "border border-orange-200 bg-white text-stone-700 hover:bg-orange-50 dark:border-[#3e3766] dark:bg-[#191d36] dark:text-[#e9e2f2] dark:hover:bg-[#23264a]"}`}>{tab.label}</button>
               ))}
             </div>
-            {adminMessage && <p role="status" className="mb-5 rounded-xl border border-orange-200 bg-white p-3 text-sm text-stone-700">{adminMessage}</p>}
+            {adminMessage && <p role="status" className="mb-5 rounded-xl border border-orange-200 bg-white p-3 text-sm text-stone-700 dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#cfc7de]">{adminMessage}</p>}
 
             {adminTab === "overview" && (
               <div>
                 <h2 className="mb-5 text-2xl font-extrabold">Dashboard overview</h2>
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <div className="rounded-2xl border border-orange-100 bg-white p-5"><p className="text-sm text-stone-500">Total listings</p><p className="mt-2 text-3xl font-extrabold text-orange-800">{stays.length}</p></div>
-                  <div className="rounded-2xl border border-orange-100 bg-white p-5"><p className="text-sm text-stone-500">Available listings</p><p className="mt-2 text-3xl font-extrabold text-orange-800">{stays.filter((item) => String(item.availability || "Available").toLowerCase() === "available").length}</p></div>
-                  <div className="rounded-2xl border border-orange-100 bg-white p-5"><p className="text-sm text-stone-500">Pending visit requests</p><p className="mt-2 text-3xl font-extrabold text-orange-800">{visitRequests.filter((item) => item.status === "Pending").length}</p></div>
+                  <div className="rounded-2xl border border-orange-100 bg-white p-5 dark:border-[#342e57] dark:bg-[#191d36]"><p className="text-sm text-stone-500 dark:text-[#a69ec0]">Total listings</p><p className="mt-2 text-3xl font-extrabold text-orange-800 dark:text-[#fbbf77]">{stays.length}</p></div>
+                  <div className="rounded-2xl border border-orange-100 bg-white p-5 dark:border-[#342e57] dark:bg-[#191d36]"><p className="text-sm text-stone-500 dark:text-[#a69ec0]">Available listings</p><p className="mt-2 text-3xl font-extrabold text-orange-800 dark:text-[#fbbf77]">{stays.filter((item) => String(item.availability || "Available").toLowerCase() === "available").length}</p></div>
+                  <div className="rounded-2xl border border-orange-100 bg-white p-5 dark:border-[#342e57] dark:bg-[#191d36]"><p className="text-sm text-stone-500 dark:text-[#a69ec0]">Pending visit requests</p><p className="mt-2 text-3xl font-extrabold text-orange-800 dark:text-[#fbbf77]">{visitRequests.filter((item) => item.status === "Pending").length}</p></div>
                 </div>
-                <div className="mt-6 rounded-2xl border border-orange-100 bg-white p-5"><h3 className="font-bold">Quick note</h3><p className="mt-2 text-sm leading-6 text-stone-600">Use Manage Listings to add or update accommodation details. Visit requests submitted by signed-in students will appear in the Visit Requests section.</p></div>
+                <div className="mt-6 rounded-2xl border border-orange-100 bg-white p-5 dark:border-[#342e57] dark:bg-[#191d36]"><h3 className="font-bold">Quick note</h3><p className="mt-2 text-sm leading-6 text-stone-600 dark:text-[#cfc7de]">Use Manage Listings to add or update accommodation details. Visit requests submitted by signed-in students will appear in the Visit Requests section.</p></div>
               </div>
             )}
 
             {adminTab === "listings" && (
               <div className="space-y-6">
-                <section className="rounded-2xl border border-orange-100 bg-white p-5">
-                  <div className="mb-4 flex items-center gap-2"><ShieldCheck className="text-orange-700" /><h2 className="text-xl font-extrabold">Provider submissions awaiting review</h2></div>
-                  {stays.filter((item) => item.status === "Pending").length === 0 ? <p className="text-sm text-stone-500">No pending provider listings right now.</p> : <div className="grid gap-3 md:grid-cols-2">{stays.filter((item) => item.status === "Pending").map((item) => <article key={item.id} className="rounded-xl border border-orange-100 bg-[#fffaf5] p-4"><h3 className="font-bold">{item.name || "New accommodation"}</h3><p className="mt-1 text-sm text-stone-600">{item.location} · ₹{Number(item.rent || 0).toLocaleString("en-IN")} / month</p><p className="mt-1 text-xs text-stone-500">Provider: {item.ownerEmail || "Email not available"}</p><div className="mt-3 flex gap-2"><button type="button" onClick={() => reviewProviderListing(item.id, "Approved")} className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Approve</button><button type="button" onClick={() => reviewProviderListing(item.id, "Rejected")} className="rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reject</button></div></article>)}</div>}
+                <section className="rounded-2xl border border-orange-100 bg-white p-5 dark:border-[#342e57] dark:bg-[#191d36]">
+                  <div className="mb-4 flex items-center gap-2"><ShieldCheck className="text-orange-700 dark:text-[#fbbf77]" /><h2 className="text-xl font-extrabold">Provider submissions awaiting review</h2></div>
+                  {stays.filter((item) => item.status === "Pending").length === 0 ? <p className="text-sm text-stone-500 dark:text-[#a69ec0]">No pending provider listings right now.</p> : <div className="grid gap-3 md:grid-cols-2">{stays.filter((item) => item.status === "Pending").map((item) => <article key={item.id} className="rounded-xl border border-orange-100 bg-[#fffaf5] p-4 dark:border-[#3a3361] dark:bg-[#222546]"><h3 className="font-bold">{item.name || "New accommodation"}</h3><p className="mt-1 text-sm text-stone-600 dark:text-[#cfc7de]">{item.location} · ₹{Number(item.rent || 0).toLocaleString("en-IN")} / month</p><p className="mt-1 text-xs text-stone-500 dark:text-[#a69ec0]">Provider: {item.ownerEmail || "Email not available"}</p><div className="mt-3 flex gap-2"><button type="button" onClick={() => reviewProviderListing(item.id, "Approved")} className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Approve</button><button type="button" onClick={() => reviewProviderListing(item.id, "Rejected")} className="rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reject</button></div></article>)}</div>}
                 </section>
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-                <form onSubmit={saveListing} className="rounded-2xl border border-orange-100 bg-white p-5">
-                  <div className="mb-4 flex items-center justify-between gap-2"><h2 className="text-xl font-extrabold">{editingListingId ? "Edit listing" : "Add a listing"}</h2>{editingListingId && <button type="button" onClick={resetListingForm} className="text-sm font-semibold text-orange-700">Cancel edit</button>}</div>
+                <form onSubmit={saveListing} className="rounded-2xl border border-orange-100 bg-white p-5 dark:border-[#342e57] dark:bg-[#191d36]">
+                  <div className="mb-4 flex items-center justify-between gap-2"><h2 className="text-xl font-extrabold">{editingListingId ? "Edit listing" : "Add a listing"}</h2>{editingListingId && <button type="button" onClick={resetListingForm} className="text-sm font-semibold text-orange-700 dark:text-[#fbbf77]">Cancel edit</button>}</div>
                   <div className="space-y-3">
-                    <label className="block text-sm font-semibold">Property name<input required value={listingForm.name} onChange={(e) => setListingForm({...listingForm,name:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="e.g. Katoch Girls PG" /></label>
+                    <label className="block text-sm font-semibold">Property name<input required value={listingForm.name} onChange={(e) => setListingForm({...listingForm,name:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="e.g. Katoch Girls PG" /></label>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="block text-sm font-semibold">Location<input required value={listingForm.location} onChange={(e) => setListingForm({...listingForm,location:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" /></label>
-                      <label className="block text-sm font-semibold">Monthly rent<input required type="number" min="0" value={listingForm.rent} onChange={(e) => setListingForm({...listingForm,rent:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" /></label>
+                      <label className="block text-sm font-semibold">Location<input required value={listingForm.location} onChange={(e) => setListingForm({...listingForm,location:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label>
+                      <label className="block text-sm font-semibold">Monthly rent<input required type="number" min="0" value={listingForm.rent} onChange={(e) => setListingForm({...listingForm,rent:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="block text-sm font-semibold">Room type<select value={listingForm.type} onChange={(e) => setListingForm({...listingForm,type:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal"><option>Girls PG</option><option>Boys PG</option><option>Private Room</option><option>Shared Room</option></select></label>
-                      <label className="block text-sm font-semibold">Availability<select value={listingForm.availability} onChange={(e) => setListingForm({...listingForm,availability:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal"><option>Available</option><option>Full</option></select></label>
+                      <label className="block text-sm font-semibold">Room type<select value={listingForm.type} onChange={(e) => setListingForm({...listingForm,type:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option>Girls PG</option><option>Boys PG</option><option>Private Room</option><option>Shared Room</option><option>Hostel</option></select></label>
+                      <label className="block text-sm font-semibold">Availability<select value={listingForm.availability} onChange={(e) => setListingForm({...listingForm,availability:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option>Available</option><option>Full</option></select></label>
                     </div>
-                    <label className="block text-sm font-semibold">Institution<input value={listingForm.institution} onChange={(e) => setListingForm({...listingForm,institution:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" /></label>
-                    <label className="block text-sm font-semibold">Main image URL<input value={listingForm.image} onChange={(e) => setListingForm({...listingForm,image:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="https://..." /></label>
-                    <label className="block text-sm font-semibold">More image URLs (one per line)<textarea value={listingForm.imageUrls} onChange={(e) => setListingForm({...listingForm,imageUrls:e.target.value})} rows="3" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="Paste additional room / kitchen / washroom photo URLs" /></label>
-                    <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">Number of beds<input type="number" min="0" value={listingForm.beds} onChange={(e) => setListingForm({...listingForm,beds:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="e.g. 2" /></label><label className="block text-sm font-semibold">Furnishing status<select value={listingForm.furnished} onChange={(e) => setListingForm({...listingForm,furnished:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal"><option value="">Select status</option><option>Fully furnished</option><option>Semi-furnished</option><option>Unfurnished</option></select></label></div>
-                    <label className="block text-sm font-semibold">Furniture included (comma separated)<input value={listingForm.furnitureDetails} onChange={(e) => setListingForm({...listingForm,furnitureDetails:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="Bed, mattress, wardrobe, study table, chair" /></label>
-                    <label className="block text-sm font-semibold">Facilities (comma separated)<input value={listingForm.facilities} onChange={(e) => setListingForm({...listingForm,facilities:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" placeholder="Wi-Fi, Meals, Laundry" /></label>
-                    <label className="block text-sm font-semibold">Description<textarea value={listingForm.description} onChange={(e) => setListingForm({...listingForm,description:e.target.value})} rows="3" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal" /></label>
-                    <button disabled={listingSaving} type="submit" className="w-full rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white hover:bg-orange-800 disabled:opacity-60">{listingSaving ? "Saving..." : editingListingId ? "Save changes" : "Add listing"}</button>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block text-sm font-semibold">Institution<input value={listingForm.institution} onChange={(e) => setListingForm({...listingForm,institution:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label>
+                      <label className="block text-sm font-semibold">Bathroom<select value={listingForm.bathroom} onChange={(e) => setListingForm({...listingForm,bathroom:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option value="Attached">Attached</option><option value="Common">Common</option></select></label>
+                    </div>
+                    <label className="block text-sm font-semibold">Main image URL<input value={listingForm.image} onChange={(e) => setListingForm({...listingForm,image:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="https://..." /></label>
+                    <label className="block text-sm font-semibold">More image URLs (one per line)<textarea value={listingForm.imageUrls} onChange={(e) => setListingForm({...listingForm,imageUrls:e.target.value})} rows="3" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Paste additional room / kitchen / washroom photo URLs" /></label>
+                    <div className="grid gap-3 sm:grid-cols-3"><label className="block text-sm font-semibold">Number of beds<input type="number" min="0" value={listingForm.beds} onChange={(e) => setListingForm({...listingForm,beds:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="e.g. 2" /></label><label className="block text-sm font-semibold">Furnishing<select value={listingForm.furnished} onChange={(e) => setListingForm({...listingForm,furnished:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option value="">Select</option><option>Fully furnished</option><option>Semi-furnished</option><option>Unfurnished</option></select></label><label className="block text-sm font-semibold">Meals<select value={listingForm.meals} onChange={(e) => setListingForm({...listingForm,meals:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option value="">Not specified</option><option>Available</option><option>Not included</option></select></label></div>
+                    <div className="rounded-2xl border border-orange-100 bg-[#fffaf5] p-3.5 dark:border-[#3a3361] dark:bg-[#222546]">
+                      <label className="block text-sm font-semibold text-stone-800 dark:text-[#faf3eb]">Furnished With (room furniture only)
+                        <input value={listingForm.furnitureDetails} onChange={(e) => setListingForm({...listingForm,furnitureDetails:e.target.value})} className="mt-1.5 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Bed, Mattress, Wardrobe, Study Table, Chair" />
+                      </label>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {FURNITURE_SUGGESTIONS.map((item) => (
+                          <button key={`admin-furn-${item}`} type="button" onClick={() => setListingForm((prev) => ({ ...prev, furnitureDetails: toggleTagInCsv(prev.furnitureDetails, item) }))} className={`compact-dot rounded-full border px-2.5 py-1 text-xs font-semibold transition ${hasCsvTag(listingForm.furnitureDetails, item) ? "border-orange-600 bg-orange-600 text-white dark:border-[#ea743d] dark:bg-[#d9622b]" : "border-orange-200 bg-white text-stone-700 hover:bg-orange-50 dark:border-[#423b6b] dark:bg-[#191d36] dark:text-[#e5ddf0] dark:hover:bg-[#2a2e56]"}`}>{item}</button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-[#383a5c] dark:bg-[#1e2242]">
+                      <label className="block text-sm font-semibold text-stone-800 dark:text-[#faf3eb]">Facilities &amp; Amenities
+                        <input value={listingForm.facilities} onChange={(e) => setListingForm({...listingForm,facilities:e.target.value})} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Wi-Fi, Parking, Separate Kitchen, Laundry, Power Backup" />
+                      </label>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {FACILITY_SUGGESTIONS.map((item) => (
+                          <button key={`admin-fac-${item}`} type="button" onClick={() => setListingForm((prev) => ({ ...prev, facilities: toggleTagInCsv(prev.facilities, item) }))} className={`compact-dot rounded-full border px-2.5 py-1 text-xs font-semibold transition ${hasCsvTag(listingForm.facilities, item) ? "border-stone-800 bg-stone-800 text-white dark:border-[#fbbf77] dark:bg-[#fbbf77] dark:text-[#141830]" : "border-slate-200 bg-white text-stone-700 hover:bg-slate-100 dark:border-[#423b6b] dark:bg-[#191d36] dark:text-[#e5ddf0] dark:hover:bg-[#2a2e56]"}`}>{item}</button>
+                        ))}
+                      </div>
+                    </div>
+                    <label className="block text-sm font-semibold">Description<textarea value={listingForm.description} onChange={(e) => setListingForm({...listingForm,description:e.target.value})} rows="3" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label>
+                    <button disabled={listingSaving} type="submit" className="w-full rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white hover:bg-orange-800 disabled:opacity-60 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]">{listingSaving ? "Saving..." : editingListingId ? "Save changes" : "Add listing"}</button>
                   </div>
                 </form>
-                <div className="space-y-3"><h2 className="text-xl font-extrabold">Existing listings ({stays.length})</h2>{stays.map((stay) => <div key={stay.id} className="flex flex-col gap-3 rounded-2xl border border-orange-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="font-bold">{stay.name || stay.title || "Unnamed listing"}</p><p className="text-sm text-stone-500">{stay.location || "Palampur"} · ₹{Number(stay.rent ?? stay.price ?? 0).toLocaleString("en-IN")} · {stay.availability || "Availability not set"}</p></div><div className="flex shrink-0 gap-2"><button type="button" onClick={() => startEditListing(stay)} className="rounded-full border border-orange-200 px-3 py-1.5 text-sm font-semibold text-orange-800">Edit</button><button type="button" onClick={() => removeListing(stay.id)} className="rounded-full border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-600">Delete</button></div></div>)}</div>
+                <div className="space-y-3"><h2 className="text-xl font-extrabold">Existing listings ({stays.length})</h2>{stays.map((stay) => <div key={stay.id} className="flex flex-col gap-3 rounded-2xl border border-orange-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between dark:border-[#342e57] dark:bg-[#191d36]"><div className="min-w-0"><p className="font-bold">{stay.name || stay.title || "Unnamed listing"}</p><p className="text-sm text-stone-500 dark:text-[#a69ec0]">{stay.location || "Palampur"} · ₹{Number(stay.rent ?? stay.price ?? 0).toLocaleString("en-IN")} · {stay.availability || "Availability not set"}</p></div><div className="flex shrink-0 gap-2"><button type="button" onClick={() => startEditListing(stay)} className="rounded-full border border-orange-200 px-3 py-1.5 text-sm font-semibold text-orange-800 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">Edit</button><button type="button" onClick={() => removeListing(stay.id)} className="rounded-full border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-600 dark:border-rose-900/60 dark:text-rose-300 dark:hover:bg-rose-950/40">Delete</button></div></div>)}</div>
               </div>
               </div>
             )}
 
             {adminTab === "requests" && (
               <div>
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-extrabold">Visit requests</h2><p className="mt-1 text-sm text-stone-500">Review student visit requests and keep old decisions organized.</p></div><div className="flex rounded-full bg-orange-50 p-1"><button type="button" onClick={() => setRequestView("active")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "active" ? "bg-white text-orange-800 shadow-sm" : "text-stone-600"}`}>Active</button><button type="button" onClick={() => setRequestView("archived")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "archived" ? "bg-white text-orange-800 shadow-sm" : "text-stone-600"}`}>Archived ({visitRequests.filter((item) => item.status === "Archived").length})</button><button type="button" onClick={() => setRequestView("closed")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "closed" ? "bg-white text-orange-800 shadow-sm" : "text-stone-600"}`}>Closed ({visitRequests.filter((item) => item.status === "Closed").length})</button></div></div>
-                {visitRequests.filter((item) => requestView === "archived" ? item.status === "Archived" : requestView === "closed" ? item.status === "Closed" : item.status !== "Archived" && item.status !== "Closed").length === 0 ? <div className="rounded-3xl border border-orange-100 bg-white p-8 text-center"><div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-orange-700"><PartyPopper size={27} /></div><p className="font-bold">{requestView === "archived" ? "No archived requests" : requestView === "closed" ? "No closed requests" : "No active visit requests"}</p><p className="mt-1 text-sm text-stone-500">{requestView === "archived" ? "Archived requests are kept here." : requestView === "closed" ? "Requests you have closed will appear here." : "New student visit requests will appear here."}</p></div> : <div className="grid gap-4 md:grid-cols-2">{visitRequests.filter((item) => requestView === "archived" ? item.status === "Archived" : requestView === "closed" ? item.status === "Closed" : item.status !== "Archived" && item.status !== "Closed").map((request) => <article key={request.id} className="relative rounded-3xl border border-orange-100 bg-white p-5 shadow-sm transition hover:shadow-md"><div className="flex items-start justify-between gap-3 pr-1"><div className="min-w-0"><h3 className="wrap-break-word font-bold">{request.listingName || "Stay visit"}</h3><p className="mt-1 break-all text-sm text-stone-500">{request.studentName || "Student"} · {request.studentEmail || "No email"}</p></div><span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${request.status === "Accepted" ? "bg-emerald-50 text-emerald-700" : request.status === "Rejected" ? "bg-rose-50 text-rose-700" : request.status === "Archived" || request.status === "Closed" ? "bg-stone-100 text-stone-600" : "bg-orange-50 text-orange-800"}`}>{request.status === "Accepted" ? "✓ Accepted" : request.status === "Rejected" ? "♡ Rejected" : request.status === "Archived" ? "Archived" : request.status === "Closed" ? "Closed" : "◷ Pending"}</span></div><div className="mt-3 space-y-1 wrap-break-word text-sm text-stone-600"><p>Phone: {request.phone || "Not provided"}</p><p>Preferred date: {request.visitDate || "Not provided"}</p></div>{request.status === "Pending" && <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => updateVisitRequest(request.id,"Accepted")} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Accept</button><button type="button" onClick={() => updateVisitRequest(request.id,"Rejected")} className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reject</button></div>}{(request.status === "Accepted" || request.status === "Rejected") && requestView === "active" && <div className="mt-4 flex flex-wrap items-center gap-2"><button type="button" onClick={() => closeAdminRequest(request.id)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50">Close</button><button type="button" onClick={() => updateVisitRequest(request.id,"Archived")} className="rounded-full border border-stone-200 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Archive</button></div>}{request.status === "Archived" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs text-stone-500">Archived record</span><button type="button" onClick={() => updateVisitRequest(request.id,"Rejected")} className="rounded-full border border-orange-200 px-3 py-1.5 text-xs font-semibold text-orange-800">Restore</button><button type="button" onClick={() => deleteAdminRequest(request.id)} className="rounded-full border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700">Delete permanently</button></div>}{request.status === "Closed" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs text-stone-500">Closed record</span><button type="button" onClick={() => deleteAdminRequest(request.id)} className="rounded-full border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700">Delete permanently</button></div>}</article>)}</div>}
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-extrabold">Visit requests</h2><p className="mt-1 text-sm text-stone-500 dark:text-[#a69ec0]">Review student visit requests and keep old decisions organized.</p></div><div className="flex rounded-full bg-orange-50 p-1 dark:bg-[#191d36]"><button type="button" onClick={() => setRequestView("active")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "active" ? "bg-white text-orange-800 shadow-sm dark:bg-[#2c305c] dark:text-[#fbbf77]" : "text-stone-600 dark:text-[#cfc7de]"}`}>Active</button><button type="button" onClick={() => setRequestView("archived")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "archived" ? "bg-white text-orange-800 shadow-sm dark:bg-[#2c305c] dark:text-[#fbbf77]" : "text-stone-600 dark:text-[#cfc7de]"}`}>Archived ({visitRequests.filter((item) => item.status === "Archived").length})</button><button type="button" onClick={() => setRequestView("closed")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "closed" ? "bg-white text-orange-800 shadow-sm dark:bg-[#2c305c] dark:text-[#fbbf77]" : "text-stone-600 dark:text-[#cfc7de]"}`}>Closed ({visitRequests.filter((item) => item.status === "Closed").length})</button></div></div>
+                {visitRequests.filter((item) => requestView === "archived" ? item.status === "Archived" : requestView === "closed" ? item.status === "Closed" : item.status !== "Archived" && item.status !== "Closed").length === 0 ? <div className="rounded-3xl border border-orange-100 bg-white p-8 text-center dark:border-[#342e57] dark:bg-[#191d36]"><div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-orange-700 dark:bg-[#262a50] dark:text-[#fbbf77]"><PartyPopper size={27} /></div><p className="font-bold">{requestView === "archived" ? "No archived requests" : requestView === "closed" ? "No closed requests" : "No active visit requests"}</p><p className="mt-1 text-sm text-stone-500 dark:text-[#a69ec0]">{requestView === "archived" ? "Archived requests are kept here." : requestView === "closed" ? "Requests you have closed will appear here." : "New student visit requests will appear here."}</p></div> : <div className="grid gap-4 md:grid-cols-2">{visitRequests.filter((item) => requestView === "archived" ? item.status === "Archived" : requestView === "closed" ? item.status === "Closed" : item.status !== "Archived" && item.status !== "Closed").map((request) => <article key={request.id} className="relative rounded-3xl border border-orange-100 bg-white p-5 shadow-sm transition hover:shadow-md dark:border-[#342e57] dark:bg-[#191d36]"><div className="flex items-start justify-between gap-3 pr-1"><div className="min-w-0"><h3 className="wrap-break-word font-bold">{request.listingName || "Stay visit"}</h3><p className="mt-1 break-all text-sm text-stone-500 dark:text-[#a69ec0]">{request.studentName || "Student"} · {request.studentEmail || "No email"}</p></div><span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${request.status === "Accepted" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" : request.status === "Rejected" ? "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300" : request.status === "Archived" || request.status === "Closed" ? "bg-stone-100 text-stone-600 dark:bg-[#262a4c] dark:text-[#a69ec0]" : "bg-orange-50 text-orange-800 dark:bg-[#2e2b54] dark:text-[#fbbf77]"}`}>{request.status === "Accepted" ? "✓ Accepted" : request.status === "Rejected" ? "♡ Rejected" : request.status === "Archived" ? "Archived" : request.status === "Closed" ? "Closed" : "◷ Pending"}</span></div><div className="mt-3 space-y-1 wrap-break-word text-sm text-stone-600 dark:text-[#cfc7de]"><p>Phone: {request.phone || "Not provided"}</p><p>Preferred date: {request.visitDate || "Not provided"}</p></div>{request.status === "Pending" && <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => updateVisitRequest(request.id,"Accepted")} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Accept</button><button type="button" onClick={() => updateVisitRequest(request.id,"Rejected")} className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reject</button></div>}{(request.status === "Accepted" || request.status === "Rejected") && requestView === "active" && <div className="mt-4 flex flex-wrap items-center gap-2"><button type="button" onClick={() => closeAdminRequest(request.id)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">Close</button><button type="button" onClick={() => updateVisitRequest(request.id,"Archived")} className="rounded-full border border-stone-200 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50 dark:border-[#342e57] dark:text-[#cfc7de] dark:hover:bg-[#23264a]">Archive</button></div>}{request.status === "Archived" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs text-stone-500 dark:text-[#a69ec0]">Archived record</span><button type="button" onClick={() => updateVisitRequest(request.id,"Rejected")} className="rounded-full border border-orange-200 px-3 py-1.5 text-xs font-semibold text-orange-800 dark:border-[#3e3766] dark:text-[#f6d9b8]">Restore</button><button type="button" onClick={() => deleteAdminRequest(request.id)} className="rounded-full border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:text-rose-300">Delete permanently</button></div>}{request.status === "Closed" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs text-stone-500 dark:text-[#a69ec0]">Closed record</span><button type="button" onClick={() => deleteAdminRequest(request.id)} className="rounded-full border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:text-rose-300">Delete permanently</button></div>}</article>)}</div>}
               </div>
             )}
           </div>
@@ -1282,124 +1349,177 @@ function App() {
       )}
 
       <main id="home" className="relative z-10">
-        <section
-          ref={heroRef}
-          onPointerMove={handleHeroPointerMove}
-          onPointerLeave={handleHeroPointerLeave}
-          className="hero-section relative overflow-hidden bg-[#fff0e5]/85 backdrop-blur-[2px]"
-        >
-          <div className="hero-spotlight-glow pointer-events-none absolute inset-0" aria-hidden="true" />
-          <div className="hero-clouds cloud" aria-hidden="true" style={{ top: "15%", left: "-15%" }} />
-          <div className="hero-clouds cloud" aria-hidden="true" style={{ top: "29%", left: "-35%", animationDelay: "-18s", transform: "scale(.72)" }} />
-          <svg aria-hidden="true" className="hero-mountains hero-mountains-parallax pointer-events-none absolute bottom-0 left-0 h-36 w-full" viewBox="0 0 1440 180" preserveAspectRatio="none">
-            <path d="M0 125 L155 35 L235 88 L360 8 L500 112 L620 45 L760 130 L900 28 L1055 112 L1190 42 L1320 105 L1440 55 L1440 180 L0 180Z" fill="#f3c5a8" opacity=".78" />
-            <path d="M310 35 L360 8 L405 43 L380 36 L360 20 L340 43Z M850 55 L900 28 L950 62 L920 51 L900 39 L880 58Z M1155 58 L1190 42 L1225 67 L1200 59 L1190 51 L1178 65Z" fill="#fffaf5" opacity=".95" />
-            <path d="M0 145 Q220 100 420 145 T840 142 T1260 138 T1440 130 L1440 180 L0 180Z" fill="#fffaf5" />
+        <section className="hero-section hero-warm-bg relative overflow-hidden pb-10 sm:pb-14">
+          {/* Gentle Floating Clouds */}
+          <div className="cloud hidden sm:block" aria-hidden="true" style={{ top: "14%", left: "-12%", opacity: 0.72 }} />
+          <div className="cloud hidden md:block" aria-hidden="true" style={{ top: "28%", left: "-32%", animationDelay: "-19s", transform: "scale(0.75)", opacity: 0.56 }} />
+
+          {/* Night mode crescent moon accent */}
+          {theme === "night" && (
+            <svg
+              aria-hidden="true"
+              className="pointer-events-none absolute right-[8%] top-8 hidden h-12 w-12 opacity-85 sm:block"
+              viewBox="0 0 48 48"
+              fill="none"
+            >
+              <path
+                d="M31.5 34.5C22.9 34.5 16 27.6 16 19C16 14.3 18.1 10.1 21.4 7.3C14 8.6 8.5 15 8.5 22.8C8.5 31.5 15.5 38.5 24.2 38.5C29.9 38.5 34.9 35.5 37.7 30.9C35.8 33.2 33.8 34.5 31.5 34.5Z"
+                fill="#fde68a"
+                opacity="0.9"
+              />
+            </svg>
+          )}
+
+          {/* Himachal-inspired Dhauladhar mountains */}
+          <svg
+            aria-hidden="true"
+            className="hero-mountains pointer-events-none absolute bottom-0 left-0 h-32 w-full sm:h-40 md:h-44"
+            viewBox="0 0 1440 190"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M0 132 L145 48 L235 96 L360 16 L498 112 L625 46 L768 128 L912 30 L1060 112 L1194 42 L1328 106 L1440 58 L1440 190 L0 190Z"
+              fill={theme === "night" ? "#262348" : "#f3c5a8"}
+              opacity={theme === "night" ? "0.86" : "0.72"}
+            />
+            <path
+              d="M312 42 L360 16 L406 49 L380 42 L360 27 L340 48Z M862 56 L912 30 L962 63 L932 52 L912 41 L892 59Z M1156 60 L1194 42 L1230 67 L1206 59 L1194 50 L1180 65Z"
+              fill={theme === "night" ? "#5a4d7d" : "#fffaf5"}
+              opacity="0.9"
+            />
+            <path
+              d="M0 150 Q220 108 430 148 T850 146 T1265 142 T1440 136 L1440 190 L0 190Z"
+              fill={theme === "night" ? "#0f1326" : "#fffaf5"}
+            />
           </svg>
+
+          {/* Subtle dotted route -> location pin illustration */}
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-4 right-6 hidden h-24 w-64 md:block lg:right-14"
+            viewBox="0 0 260 96"
+            fill="none"
+          >
+            <circle cx="38" cy="68" r="5.5" fill={theme === "night" ? "#fbbf77" : "#ea580c"} opacity="0.88" />
+            <circle cx="38" cy="68" r="11" stroke={theme === "night" ? "#fbbf77" : "#ea580c"} strokeOpacity="0.28" strokeWidth="1.5" />
+            <path
+              d="M52 68 C 94 42, 134 78, 198 46"
+              stroke={theme === "night" ? "#fbbf77" : "#c2410c"}
+              strokeOpacity="0.52"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeDasharray="5 7"
+              className="hero-dotted-path"
+            />
+            <circle cx="212" cy="46" r="10" fill={theme === "night" ? "#fbbf77" : "#fb923c"} fillOpacity="0.24" className="hero-pin-ring" />
+            <g className="hero-pin-bob" transform="translate(198, 12)">
+              <path
+                d="M14 2C7.925 2 3 6.925 3 13C3 21.25 14 33 14 33C14 33 25 21.25 25 13C25 6.925 20.075 2 14 2Z"
+                fill={theme === "night" ? "#ea743d" : "#c2410c"}
+              />
+              <circle cx="14" cy="13" r="4.5" fill={theme === "night" ? "#0f1326" : "#fffaf5"} />
+            </g>
+          </svg>
+
           <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-5 py-8 sm:gap-8 sm:px-5 sm:py-14 md:grid-cols-2 md:py-24">
             <div className="hero-copy">
-              <p className="hero-enter mb-3 inline-flex rounded-full bg-white px-4 py-2 text-xs font-semibold text-orange-800 sm:mb-4 sm:text-sm">
-                Student stays in Palampur
+              <p className="hero-enter mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-4 py-2 text-xs font-semibold text-orange-800 shadow-xs sm:mb-4 sm:text-sm dark:border dark:border-[#3e3766] dark:bg-[#1b1f3b]/90 dark:text-[#fbbf77]">
+                <MapPin size={14} className="text-orange-600 dark:text-[#fbbf77]" /> Student stays in Palampur
               </p>
 
-              <h1 className="hero-enter-2 max-w-full wrap-break-word text-[2rem] font-extrabold leading-[1.08] tracking-tight sm:text-5xl md:max-w-xl md:text-6xl">
+              <h1 className="hero-enter-2 max-w-full wrap-break-word text-[2rem] font-extrabold leading-[1.08] tracking-tight text-stone-900 sm:text-5xl md:max-w-xl md:text-6xl dark:text-[#faf3eb]">
                 Find a place that feels like{" "}
-                <span className="text-orange-700">home.</span>
+                <span className="text-orange-700 dark:text-[#fbbf77]">home.</span>
               </h1>
 
-              <p className="hero-enter-3 mt-4 max-w-lg text-[15px] leading-6 text-stone-600 sm:mt-5 sm:text-lg sm:leading-7">
-                Explore student-friendly PGs and rooms near selected colleges
+              <p className="hero-enter-3 mt-4 max-w-lg text-[15px] leading-6 text-stone-600 sm:mt-5 sm:text-lg sm:leading-7 dark:text-[#cfc7de]">
+                Explore student-friendly PGs and rooms near your colleges
                 and universities in Palampur, Himachal Pradesh.
               </p>
 
               <a
                 href="#stays"
-                className="hero-enter-3 mt-5 inline-flex items-center gap-2 rounded-full bg-orange-700 px-6 py-3 font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-orange-800 sm:mt-7"
+                className="hero-enter-3 mt-5 inline-flex items-center gap-2 rounded-full bg-orange-700 px-6 py-3 font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-orange-800 active:scale-[0.985] sm:mt-7 dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_8px_24px_rgba(245,158,11,0.3)]"
               >
                 Find your stay <Search size={18} />
               </a>
             </div>
 
-            <div className="hero-parallax-photo">
-              <div className="overflow-hidden rounded-3xl hero-photo shadow-sm md:rounded-4xl">
-                <img
-                  src="https://i.pinimg.com/736x/69/a5/c1/69a5c13b63e30f29c9e470cde3162256.jpg?auto=format&fit=crop&w=1200&q=85"
-                  alt="Comfortable room interior"
-                  className="h-64 w-full rounded-3xl object-cover sm:h-80 md:h-26rem"
-                />
-              </div>
+            <div className="overflow-hidden rounded-3xl hero-photo shadow-md md:rounded-4xl dark:ring-1 dark:ring-[#4a3e72]/60 dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+              <img
+                src="https://i.pinimg.com/736x/69/a5/c1/69a5c13b63e30f29c9e470cde3162256.jpg?auto=format&fit=crop&w=1200&q=85"
+                alt="Comfortable room interior"
+                className="h-64 w-full rounded-3xl object-cover sm:h-80 md:h-[26rem]"
+              />
             </div>
           </div>
         </section>
 
         <section id="stays" className="mx-auto w-full max-w-7xl px-4 py-9 sm:px-5 sm:py-14">
           <div className="mb-8">
-            <p className="text-sm font-bold uppercase tracking-widest text-orange-700">
+            <p className="text-sm font-bold uppercase tracking-widest text-orange-700 dark:text-[#fbbf77]">
               Explore accommodation
             </p>
-            <h2 className="mt-2 text-3xl font-extrabold md:text-4xl">
+            <h2 className="mt-2 text-3xl font-extrabold text-stone-900 md:text-4xl dark:text-[#faf3eb]">
               {showWishlist ? "Your Saved Stays" : "Find Your Perfect Student Stay"}
             </h2>
-            <p className="mt-3 max-w-2xl text-stone-600">
+            <p className="mt-3 max-w-2xl text-stone-600 dark:text-[#cfc7de]">
               {showWishlist
                 ? "All the rooms and PGs you have saved, together in one place."
-                : "Search nearby institutions, explore student-friendly stays, and compare rent and facilities in one place."}
+                : "Search nearby institutions, explore student-friendly stays, and compare rent, furnishing, and facilities in one place."}
             </p>
           </div>
 
-          {!showWishlist && <div className="mb-8 rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
+          {!showWishlist && <div className="mb-8 rounded-3xl border border-orange-100/90 bg-white/95 p-5 shadow-sm backdrop-blur-md transition-colors dark:border-[#342e57] dark:bg-[#191d36]/92">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              
-
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold">University / college</span>
+                <span className="mb-2 block text-sm font-semibold dark:text-[#faf3eb]">University / college</span>
                 <select
                   value={institution}
                   onChange={(event) => setInstitution(event.target.value)}
-                  className="w-full rounded-xl border border-orange-100 bg-white px-3 py-3"
+                  className="w-full rounded-xl border border-orange-100 bg-white px-3 py-3 transition-colors dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"
                 >
                   {institutions.map((college) => <option key={college} value={college}>{college}</option>)}
                 </select>
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold">Location</span>
+                <span className="mb-2 block text-sm font-semibold dark:text-[#faf3eb]">Location</span>
                 <select
                   value={locationFilter}
                   onChange={(event) => setLocationFilter(event.target.value)}
-                  className="w-full rounded-xl border border-orange-100 bg-white px-3 py-3"
+                  className="w-full rounded-xl border border-orange-100 bg-white px-3 py-3 transition-colors dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"
                 >
                   {locations.map((area) => <option key={area} value={area}>{area}</option>)}
                 </select>
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold">
+                <span className="mb-2 block text-sm font-semibold dark:text-[#faf3eb]">
                   Room type
                 </span>
                 <select
                   value={roomType}
                   onChange={(event) => setRoomType(event.target.value)}
-                  className="w-full rounded-xl border border-orange-100 bg-white px-3 py-3"
+                  className="w-full rounded-xl border border-orange-100 bg-white px-3 py-3 transition-colors dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"
                 >
                   <option>All types</option>
                   <option>Girls PG</option>
                   <option>Boys PG</option>
                   <option>Private Room</option>
                   <option>Shared Room</option>
-                  
-                  
+                  <option>Hostel</option>
                 </select>
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold">
+                <span className="mb-2 block text-sm font-semibold dark:text-[#faf3eb]">
                   Maximum monthly rent
                 </span>
                 <select
                   value={maxRent}
                   onChange={(event) => setMaxRent(event.target.value)}
-                  className="w-full rounded-xl border border-orange-100 bg-white px-3 py-3"
+                  className="w-full rounded-xl border border-orange-100 bg-white px-3 py-3 transition-colors dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"
                 >
                   <option value="5000">Up to ₹5,000</option>
                   <option value="7000">Up to ₹7,000</option>
@@ -1409,23 +1529,23 @@ function App() {
               </label>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-5 border-t border-slate-100 pt-4">
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-4 sm:gap-5 dark:border-[#2e294e]">
+              <label className="flex cursor-pointer items-center gap-2 text-sm dark:text-[#e9e2f2]">
                 <input
                   type="checkbox"
                   checked={wifiOnly}
                   onChange={(event) => setWifiOnly(event.target.checked)}
-                  className="h-4 w-4 accent-orange-700"
+                  className="h-4 w-4 accent-orange-700 dark:accent-[#ea743d]"
                 />
                 Wi-Fi available
               </label>
 
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <label className="flex cursor-pointer items-center gap-2 text-sm dark:text-[#e9e2f2]">
                 <input
                   type="checkbox"
                   checked={mealsOnly}
                   onChange={(event) => setMealsOnly(event.target.checked)}
-                  className="h-4 w-4 accent-orange-700"
+                  className="h-4 w-4 accent-orange-700 dark:accent-[#ea743d]"
                 />
                 Meals available
               </label>
@@ -1433,13 +1553,14 @@ function App() {
               <button
                 type="button"
                 onClick={() => document.getElementById("stay-results")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })}
-                className="ml-auto inline-flex items-center gap-2 rounded-full bg-orange-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-orange-800"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-orange-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-orange-800 sm:ml-auto sm:w-auto dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_4px_18px_rgba(245,158,11,0.25)]"
               >
                 <Search size={16} /> Show results
               </button>
               <button
+                type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-orange-700 hover:text-orange-900"
+                className="inline-flex w-full items-center justify-center gap-2 text-sm font-semibold text-orange-700 hover:text-orange-900 sm:w-auto dark:text-[#fbbf77] dark:hover:text-[#fde68a]"
               >
                 <SlidersHorizontal size={16} />
                 Reset filters
@@ -1448,9 +1569,9 @@ function App() {
           </div>}
 
           <div id="stay-results" className="mb-5 flex scroll-mt-24 flex-wrap items-center justify-between gap-3">
-            <p className="font-semibold">
+            <p className="font-semibold text-stone-800 dark:text-[#faf3eb]">
               {loading
-                ? "Loading listings..."
+                ? "Finding stays for you..."
                 : showWishlist
                   ? `${displayedStays.length} saved stay(s)`
                   : `${displayedStays.length} listing(s) found`}
@@ -1459,26 +1580,29 @@ function App() {
             <button
               onClick={loadListings}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-full border border-orange-100 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-full border border-orange-100 bg-white/95 px-4 py-2 text-sm font-semibold text-stone-800 shadow-xs transition hover:bg-orange-50 disabled:opacity-50 dark:border-[#3a3361] dark:bg-[#191d36] dark:text-[#faf3eb] dark:hover:bg-[#24294a]"
             >
-              <RefreshCw size={15} />
+              <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
               Refresh listings
             </button>
           </div>
 
           {loading && (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading stays">
-              {[1, 2, 3].map((item) => <div key={item} className="overflow-hidden rounded-3xl border border-orange-100 bg-white p-4 animate-pulse"><div className="h-48 rounded-2xl bg-orange-100" /><div className="mt-4 h-5 w-3/4 rounded bg-stone-100" /><div className="mt-3 h-4 w-1/2 rounded bg-stone-100" /><div className="mt-5 h-10 rounded-xl bg-stone-100" /></div>)}
+            <div className="py-4" aria-label="Loading stays">
+              <PuppyLoader
+                message="Finding a cozy little place for you..."
+                subMessage="Just a paw-se while we find your stay!"
+              />
             </div>
           )}
 
           {!loading && error && (
-            <div className="rounded-2xl border border-red-200 bg-red-50 p-6">
-              <p className="font-bold text-red-700">Could not load listings</p>
-              <p className="mt-2 text-sm text-red-700">{error}</p>
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-6 dark:border-rose-900/60 dark:bg-rose-950/50">
+              <p className="font-bold text-red-700 dark:text-rose-200">Could not load listings</p>
+              <p className="mt-2 text-sm text-red-700 dark:text-rose-300">{error}</p>
               <button
                 onClick={loadListings}
-                className="mt-4 rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white"
+                className="mt-4 rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
               >
                 Try again
               </button>
@@ -1486,19 +1610,19 @@ function App() {
           )}
 
           {!loading && !error && displayedStays.length === 0 && (
-            <div className="mx-auto max-w-2xl rounded-3xl border border-orange-100 bg-white px-6 py-12 text-center shadow-sm sm:px-10">
-              <div className={`empty-state-bob relative mx-auto flex h-24 w-24 items-center justify-center rounded-2rem bg-[#fff0e5] text-5xl shadow-inner ${showWishlist ? "empty-wishlist-icon" : ""}`} aria-hidden="true">
-                {showWishlist ? "♡" : "🏡"}
-                <span className="absolute -right-2 -top-2 text-xl animate-pulse">✦</span>
+            <div className="mx-auto max-w-2xl rounded-3xl border border-orange-100 bg-white px-6 py-12 text-center shadow-sm sm:px-10 dark:border-[#342e57] dark:bg-[#191d36]">
+              <div className={`empty-state-bob relative mx-auto flex h-24 w-24 items-center justify-center rounded-[2rem] bg-[#fff0e5] text-5xl shadow-inner dark:bg-[#252447] ${showWishlist ? "empty-wishlist-icon" : ""}`} aria-hidden="true">
+                {showWishlist ? "♡" : "🐾"}
+                <span className="absolute -right-2 -top-2 text-xl animate-pulse dark:text-[#fbbf77]">✦</span>
                 <span className="absolute -bottom-1 -left-3 text-lg animate-bounce">🫧</span>
               </div>
-              <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-orange-700">
+              <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-orange-700 dark:text-[#fbbf77]">
                 {showWishlist ? "Your favourites" : "Keep exploring"}
               </p>
-              <h3 className="mt-2 text-2xl font-extrabold text-stone-800">
+              <h3 className="mt-2 text-2xl font-extrabold text-stone-800 dark:text-[#faf3eb]">
                 {showWishlist ? "Your wishlist is waiting for a stay!" : "No stays found"}
               </h3>
-              <p className="mx-auto mt-3 max-w-md leading-7 text-stone-600">
+              <p className="mx-auto mt-3 max-w-md leading-7 text-stone-600 dark:text-[#cfc7de]">
                 {showWishlist
                   ? "You haven't saved any rooms or PGs yet. When you find a place you like, tap the heart on its card and it will appear here."
                   : "We couldn't find a stay matching these filters. Try adjusting your choices or clear the filters to see all available listings."}
@@ -1507,7 +1631,7 @@ function App() {
                 <button
                   type="button"
                   onClick={openStays}
-                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-orange-700 px-6 py-3 font-semibold text-white transition hover:bg-orange-800"
+                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-orange-700 px-6 py-3 font-semibold text-white transition hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]"
                 >
                   <Search size={17} /> Explore stays
                 </button>
@@ -1515,7 +1639,7 @@ function App() {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="mt-7 rounded-full bg-orange-700 px-6 py-3 font-semibold text-white transition hover:bg-orange-800"
+                  className="mt-7 rounded-full bg-orange-700 px-6 py-3 font-semibold text-white transition hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]"
                 >
                   Clear filters
                 </button>
@@ -1524,146 +1648,208 @@ function App() {
           )}
 
           {!loading && !error && displayedStays.length > 0 && (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {displayedStays.map((stay) => {
-                const name = stay.name || stay.title || " Unnamed stay";
+            <div className="grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {displayedStays.map((stay, cardIdx) => {
+                const name = stay.name || stay.title || "Unnamed stay";
                 const type = stay.type || stay.roomType || "Room type not added";
                 const rent = Number(stay.rent ?? stay.price ?? 0);
-                const facilities = Array.isArray(stay.facilities)
-                  ? stay.facilities
-                  : [];
+                const { furnitureItems, facilityItems } = splitFurnishingAndFacilities(stay);
+                const photos = (
+                  Array.isArray(stay.images) && stay.images.length > 0
+                    ? stay.images
+                    : [stay.image || stay.imageUrl]
+                ).filter(Boolean);
+                const activePhotoIndex = photos.length > 0 ? (cardPhotoIndex[stay.id] ?? 0) % photos.length : 0;
 
                 return (
                   <article
                     key={stay.id}
                     data-reveal
-                    onPointerMove={handleCardPointerMove}
-                    className="stay-card interactive-spotlight-card overflow-hidden rounded-3xl border border-orange-100 bg-white/95 backdrop-blur-sm transition hover:-translate-y-1 hover:shadow-lg"
+                    style={{ transitionDelay: `${(cardIdx % 3) * 70}ms` }}
+                    className="stay-card group flex h-full flex-col overflow-hidden rounded-3xl border border-orange-100/90 bg-white/95 shadow-sm backdrop-blur-sm dark:border-[#342e57] dark:bg-[#191d36]/94"
                   >
-                    <div className="relative h-56 bg-orange-50">
-                      {(Array.isArray(stay.images) && stay.images.length > 0) || stay.image || stay.imageUrl ? (
+                    <div className="relative aspect-16/10 w-full shrink-0 overflow-hidden bg-orange-50 transition-colors sm:aspect-auto sm:h-56 dark:bg-[#222546]">
+                      {photos.length > 0 ? (
                         <img
-                          src={(Array.isArray(stay.images) && stay.images[0]) || stay.image || stay.imageUrl}
-                          alt={name}
+                          src={photos[activePhotoIndex]}
+                          alt={`${name} photograph ${activePhotoIndex + 1}`}
                           className="h-full w-full object-cover"
                           loading="lazy"
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-slate-400">
+                        <div className="flex h-full items-center justify-center text-slate-400 dark:text-[#8c84a8]">
                           <BedDouble size={42} />
                         </div>
                       )}
 
-                      <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-orange-800 shadow-sm">
+                      <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-orange-800 shadow-sm backdrop-blur-xs transition-colors dark:border dark:border-[#443c70] dark:bg-[#141830]/92 dark:text-[#fbbf77]">
                         {type}
                       </span>
-                      {Array.isArray(stay.images) && stay.images.length > 1 && <span className="absolute bottom-4 left-4 rounded-full bg-stone-900/70 px-3 py-1.5 text-xs font-semibold text-white">▧ {stay.images.length} photos</span>}
 
                       <button
+                        type="button"
                         onClick={() => toggleWishlist(stay.id)}
                         aria-label={wishlist.includes(stay.id) ? "Remove from wishlist" : "Save to wishlist"}
-                        className="absolute right-4 top-4 rounded-full bg-white p-2.5 shadow-sm"
+                        className="absolute right-3 top-3 rounded-full bg-white/95 p-2.5 shadow-sm backdrop-blur-xs transition hover:scale-105 dark:border dark:border-[#443c70] dark:bg-[#141830]/92"
                       >
                         <Heart
                           size={18}
-                          className={wishlist.includes(stay.id) ? `${heartPopId === stay.id ? "heart-pop " : ""}fill-red-500 text-red-500` : "text-stone-600"}
+                          className={wishlist.includes(stay.id) ? `${heartPopId === stay.id ? "heart-pop " : ""}fill-red-500 text-red-500` : "text-stone-600 dark:text-[#e9e2f2]"}
                         />
                       </button>
+
+                      {photos.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => cycleCardPhoto(stay.id, photos.length, -1, e)}
+                            aria-label={`Previous photo for ${name}`}
+                            className="absolute left-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-stone-800 shadow-sm backdrop-blur-xs transition hover:bg-white md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100 dark:bg-[#141830]/85 dark:text-[#faf3eb] dark:hover:bg-[#1e2342]"
+                          >
+                            <ChevronLeft size={17} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => cycleCardPhoto(stay.id, photos.length, 1, e)}
+                            aria-label={`Next photo for ${name}`}
+                            className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-stone-800 shadow-sm backdrop-blur-xs transition hover:bg-white md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100 dark:bg-[#141830]/85 dark:text-[#faf3eb] dark:hover:bg-[#1e2342]"
+                          >
+                            <ChevronRight size={17} />
+                          </button>
+                          <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-stone-900/72 px-2.5 py-1.5 backdrop-blur-xs dark:bg-[#0f1326]/80">
+                            {photos.map((_, idx) => (
+                              <button
+                                key={`${stay.id}-dot-${idx}`}
+                                type="button"
+                                onClick={(e) => setCardPhoto(stay.id, idx, e)}
+                                aria-label={`Show photo ${idx + 1} of ${photos.length}`}
+                                className={`compact-dot h-2 rounded-full transition-all ${idx === activePhotoIndex ? "w-4 bg-white dark:bg-[#fbbf77]" : "w-2 bg-white/55 hover:bg-white/80"}`}
+                              />
+                            ))}
+                          </div>
+                        </>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => setSelectedStay(stay)}
                         aria-label={`View details for ${name}`}
-                        className="absolute bottom-4 right-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-orange-50 hover:text-orange-800"
+                        className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur-xs transition hover:bg-orange-50 hover:text-orange-800 dark:border dark:border-[#443c70] dark:bg-[#141830]/92 dark:text-[#faf3eb] dark:hover:bg-[#24294a] dark:hover:text-[#fbbf77]"
                       >
-                        <Eye size={17} /> View
+                        <Eye size={16} /> View
                       </button>
                     </div>
 
-                    <div className="p-5">
-                      <h3 className="text-xl font-bold">{name}</h3>
+                    <div className="flex flex-1 flex-col p-5">
+                      <h3 className="text-xl font-bold text-stone-800 dark:text-[#faf3eb]">{name}</h3>
 
-                      <p className="mt-2 flex items-start gap-2 text-sm text-slate-500">
-                        <MapPin size={17} className="mt-0.5 shrink-0" />
-                        {stay.location || "Palampur"}
+                      <p className="mt-2 flex items-start gap-2 text-sm text-slate-500 dark:text-[#b4acd0]">
+                        <MapPin size={17} className="mt-0.5 shrink-0 text-orange-700 dark:text-[#fbbf77]" />
+                        <span>{stay.location || "Palampur"}</span>
                       </p>
 
                       {stay.institution && (
-                        <p className="mt-2 flex items-start gap-2 text-sm text-stone-600">
-                          <GraduationCap
-                            size={17}
-                            className="mt-0.5 shrink-0"
-                          />
-                          {stay.institution}
+                        <p className="mt-1.5 flex items-start gap-2 text-sm text-stone-600 dark:text-[#cfc7de]">
+                          <GraduationCap size={17} className="mt-0.5 shrink-0 text-orange-700 dark:text-[#fbbf77]" />
+                          <span>{stay.institution}</span>
                         </p>
                       )}
 
-                      <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                        <p className="flex items-center gap-2 text-stone-600">
-                          <Bath size={16} />
-                          {stay.bathroom || "Bathroom not added"}
+                      <div className="mt-4 grid grid-cols-2 gap-2.5 text-sm">
+                        <p className="flex items-center gap-1.5 text-stone-600 dark:text-[#cfc7de]">
+                          <Bath size={15} className="shrink-0 text-orange-700 dark:text-[#fbbf77]" />
+                          <span className="truncate">{stay.bathroom || "Attached"}</span>
                         </p>
-                        <p className="flex items-center gap-2 text-stone-600">
-                          <Utensils size={16} />
-                          {stay.meals || "Meal details not added"}
+                        <p className="flex items-center gap-1.5 text-stone-600 dark:text-[#cfc7de]">
+                          <Utensils size={15} className="shrink-0 text-orange-700 dark:text-[#fbbf77]" />
+                          <span className="truncate">{stay.meals || "Not specified"}</span>
                         </p>
-                        <p className="flex items-center gap-2 text-stone-600">
-                          <BedDouble size={16} />
-                          {stay.beds ? `${stay.beds} bed(s)` : "Bed details not added"}
+                        <p className="flex items-center gap-1.5 text-stone-600 dark:text-[#cfc7de]">
+                          <BedDouble size={15} className="shrink-0 text-orange-700 dark:text-[#fbbf77]" />
+                          <span className="truncate">{stay.beds ? `${stay.beds} bed(s)` : "Beds flexible"}</span>
                         </p>
-                        <p className="flex items-center gap-2 text-stone-600">
-                          <Wifi size={16} />
-                          {facilities.some((item) =>
-                            String(item).toLowerCase().includes("wi-fi") ||
-                            String(item).toLowerCase().includes("wifi")
-                          )
-                            ? "Wi-Fi"
-                            : "Wi-Fi not listed"}
+                        <p className="flex items-center gap-1.5 text-stone-600 dark:text-[#cfc7de]">
+                          <Wifi size={15} className="shrink-0 text-orange-700 dark:text-[#fbbf77]" />
+                          <span className="truncate">
+                            {facilityItems.some((item) => {
+                              const lower = String(item).toLowerCase();
+                              return lower.includes("wi-fi") || lower.includes("wifi");
+                            })
+                              ? "Wi-Fi available"
+                              : "Wi-Fi not listed"}
+                          </span>
                         </p>
                       </div>
 
-                      {Array.isArray(stay.furnitureDetails) && stay.furnitureDetails.length > 0 && (
-                        <div className="mt-3"><p className="mb-2 text-xs font-bold uppercase tracking-wide text-orange-700">Furnished with</p><div className="flex flex-wrap gap-2">{stay.furnitureDetails.map((item, index) => <span key={`furniture-${stay.id}-${index}`} className="rounded-full bg-[#fff4eb] px-3 py-1 text-xs text-stone-700">{item}</span>)}</div></div>
-                      )}
-                      {facilities.length > 0 && (
-                        <div className="mt-4 flex flex-wrap gap-2">
-                          {facilities.map((facility, index) => (
-                            <span
-                              key={`${stay.id}-${index}`}
-                              className="rounded-full bg-orange-50 px-3 py-1 text-xs text-stone-600"
-                            >
-                              {facility}
-                            </span>
-                          ))}
-                        </div>
-                      )}
+                      <div className="mt-4 space-y-3 border-t border-orange-50 pt-3.5 dark:border-[#2e294e]">
+                        {furnitureItems.length > 0 && (
+                          <div>
+                            <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-orange-800 dark:text-[#fbbf77]">
+                              <BedDouble size={13} /> Furnished With
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {furnitureItems.map((item, index) => (
+                                <span
+                                  key={`furniture-${stay.id}-${index}`}
+                                  className="rounded-lg border border-orange-100 bg-[#fff6ed] px-2.5 py-1 text-xs font-medium text-stone-700 transition-colors dark:border-[#423868] dark:bg-[#242246] dark:text-[#f6dfc5]"
+                                >
+                                  {item}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
 
-                      <div className="mt-5 flex items-end justify-between border-t border-slate-100 pt-4">
-                        <div>
-                          <p className="text-xs text-slate-500">
-                            Monthly rent
-                          </p>
-                          <p className="text-2xl font-extrabold text-orange-800">
-                            ₹{rent.toLocaleString("en-IN")}
-                            <span className="text-sm font-medium text-slate-500">
-                              /month
-                            </span>
-                          </p>
-                        </div>
+                        {facilityItems.length > 0 && (
+                          <div>
+                            <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-[#c7bed9]">
+                              <ShieldCheck size={13} className="text-orange-700 dark:text-[#fbbf77]" /> Facilities &amp; Amenities
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {facilityItems.map((facility, index) => (
+                                <span
+                                  key={`facility-${stay.id}-${index}`}
+                                  className="rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors dark:border-[#36385c] dark:bg-[#1e2340] dark:text-[#d8d1e8]"
+                                >
+                                  {facility}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
 
+                        {furnitureItems.length === 0 && facilityItems.length === 0 && (
+                          <p className="text-xs text-stone-500 dark:text-[#a69ec0]">
+                            Furnishing and amenity details available on visit.
+                          </p>
+                        )}
                       </div>
 
                       {stay.description && (
-                        <p className="mt-3 text-sm leading-6 text-stone-600">
+                        <p className="mt-4 text-sm leading-6 text-stone-600 dark:text-[#cfc7de]">
                           {stay.description}
                         </p>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => { setBookingMessage(""); setBookingError(""); setBookingStay(stay); }}
-                        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white hover:bg-orange-800"
-                      >
-                        <CalendarDays size={18} /> Book a visit
-                      </button>
+
+                      <div className="mt-auto pt-4">
+                        <div className="flex items-end justify-between border-t border-slate-100 pt-4 dark:border-[#2e294e]">
+                          <div>
+                            <p className="text-xs text-slate-500 dark:text-[#a69ec0]">Monthly rent</p>
+                            <p className="text-2xl font-extrabold text-orange-800 dark:text-[#fbbf77]">
+                              ₹{rent.toLocaleString("en-IN")}
+                              <span className="text-sm font-medium text-slate-500 dark:text-[#a69ec0]">/month</span>
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => { setBookingMessage(""); setBookingError(""); setBookingStay(stay); }}
+                          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-orange-800 active:scale-[0.985] dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_6px_20px_rgba(245,158,11,0.22)]"
+                        >
+                          <CalendarDays size={18} /> Book a visit
+                        </button>
+                      </div>
                     </div>
                   </article>
                 );
@@ -1677,54 +1863,54 @@ function App() {
 
         {showAuth && (
           <div
-            className="fixed inset-0 z-210 flex min-h-screen items-center justify-center overflow-y-auto bg-[#fffaf5] p-4"
-            onClick={() => { if (currentUser) setShowAuth(false); }}
+            className={`modal-backdrop fixed inset-0 z-210 flex min-h-screen items-center justify-center overflow-y-auto bg-[#fffaf5] p-4 transition-colors duration-300 dark:bg-[#0f1326]/95 ${closingModal === "auth" ? "is-closing" : ""}`}
+            onClick={() => { if (currentUser) closeWithAnimation("auth", () => setShowAuth(false)); }}
           >
             <section
               role="dialog"
               aria-modal="true"
               aria-label="Login or sign up"
-              className="modal-panel my-auto max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-orange-100 bg-white p-6 shadow-[0_24px_80px_rgba(120,65,40,0.14)] sm:p-8"
+              className={`modal-panel my-auto max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-orange-100 bg-white p-6 shadow-[0_24px_80px_rgba(120,65,40,0.14)] transition-colors sm:p-8 dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#faf3eb] dark:shadow-[0_24px_80px_rgba(0,0,0,0.55)] ${closingModal === "auth" ? "is-closing" : ""}`}
               onClick={(event) => event.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-bold uppercase tracking-wide text-orange-700">Welcome to StayHunt</p>
+                  <p className="text-sm font-bold uppercase tracking-wide text-orange-700 dark:text-[#fbbf77]">Welcome to StayHunt</p>
                   <h2 className="mt-1 text-2xl font-extrabold">
                     {authMode === "signup" ? "Create your account" : "Welcome back"}
                   </h2>
-                  <p className="mt-2 text-sm text-slate-500">
+                  <p className="mt-2 text-sm text-slate-500 dark:text-[#a69ec0]">
                     {authMode === "signup" ? "Sign up to get started." : "Log in to your StayHunt account."}
                   </p>
                 </div>
-                {currentUser && <button type="button" onClick={() => setShowAuth(false)} aria-label="Close login" className="rounded-full p-2 hover:bg-orange-50">
+                {currentUser && <button type="button" onClick={() => closeWithAnimation("auth", () => setShowAuth(false))} aria-label="Close login" className="rounded-full p-2 hover:bg-orange-50 dark:hover:bg-[#272b52]">
                   <X size={20} />
                 </button>}
               </div>
 
-              <div className="mt-5 grid grid-cols-2 rounded-xl bg-orange-50 p-1 text-sm font-semibold">
-                <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthMessage(""); }} className={`rounded-lg px-2 py-2 ${authMode === "login" ? "bg-white text-orange-800 shadow-sm" : "text-stone-600"}`}>Login</button>
-                <button type="button" onClick={() => { setAuthMode("signup"); setAuthError(""); setAuthMessage(""); }} className={`rounded-lg px-2 py-2 ${authMode === "signup" ? "bg-white text-orange-800 shadow-sm" : "text-stone-600"}`}>Sign up</button>
+              <div className="mt-5 grid grid-cols-2 rounded-xl bg-orange-50 p-1 text-sm font-semibold dark:bg-[#13172e]">
+                <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthMessage(""); }} className={`rounded-lg px-2 py-2 transition-colors ${authMode === "login" ? "bg-white text-orange-800 shadow-sm dark:bg-[#2a2e56] dark:text-[#fbbf77]" : "text-stone-600 dark:text-[#cfc7de]"}`}>Login</button>
+                <button type="button" onClick={() => { setAuthMode("signup"); setAuthError(""); setAuthMessage(""); }} className={`rounded-lg px-2 py-2 transition-colors ${authMode === "signup" ? "bg-white text-orange-800 shadow-sm dark:bg-[#2a2e56] dark:text-[#fbbf77]" : "text-stone-600 dark:text-[#cfc7de]"}`}>Sign up</button>
               </div>
 
-              {authError && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{authError}</p>}
-              {authMessage && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{authMessage}</p>}
+              {authError && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-rose-950/60 dark:text-rose-200">{authError}</p>}
+              {authMessage && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200">{authMessage}</p>}
 
               {(authMode === "login" || authMode === "signup") && (
                 <form className="mt-5 space-y-4" onSubmit={handleEmailAuth}>
                   <label className="block text-sm font-semibold">Email address
-                    <input required name="email" type="email" autoComplete="email" placeholder="you@example.com" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal outline-none focus:border-orange-600" />
+                    <input required name="email" type="email" autoComplete="email" placeholder="you@example.com" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal outline-none focus:border-orange-600 dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb] dark:focus:border-[#fbbf77]" />
                   </label>
                   {authMode === "signup" && <label className="block text-sm font-semibold">I want to join as
-                    <select name="accountRole" value={signupRole} onChange={(event) => setSignupRole(event.target.value)} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-3 font-normal">
+                    <select name="accountRole" value={signupRole} onChange={(event) => setSignupRole(event.target.value)} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-3 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]">
                       <option value="student">Student – Find accommodation</option>
                       <option value="provider">Accommodation provider – List my property</option>
                     </select>
                   </label>}
                   <label className="block text-sm font-semibold">Password
-                    <input required name="password" type="password" minLength={6} autoComplete={authMode === "signup" ? "new-password" : "current-password"} placeholder="At least 6 characters" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal outline-none focus:border-orange-600" />
+                    <input required name="password" type="password" minLength={6} autoComplete={authMode === "signup" ? "new-password" : "current-password"} placeholder="At least 6 characters" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal outline-none focus:border-orange-600 dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb] dark:focus:border-[#fbbf77]" />
                   </label>
-                  <button disabled={authLoading} type="submit" className="w-full rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white hover:bg-orange-800 disabled:opacity-60">
+                  <button disabled={authLoading} type="submit" className="w-full rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white transition hover:bg-orange-800 disabled:opacity-60 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]">
                     {authLoading ? "Please wait..." : authMode === "signup" ? "Create account" : "Login"}
                   </button>
                 </form>
@@ -1734,55 +1920,121 @@ function App() {
           </div>
         )}
 
-        {selectedStay && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" onClick={() => setSelectedStay(null)}>
-            <section role="dialog" aria-modal="true" aria-label="Stay details" className="modal-panel max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl" onClick={(event) => event.stopPropagation()}>
-              <div className="flex items-start justify-between gap-4">
-                <div><p className="text-sm font-bold uppercase tracking-wide text-orange-700">Stay details</p><h2 className="mt-1 text-2xl font-extrabold">{selectedStay.name || selectedStay.title || "Stay details"}</h2></div>
-                <button type="button" onClick={() => setSelectedStay(null)} aria-label="Close details" className="rounded-full p-2 hover:bg-orange-50"><X size={20} /></button>
-              </div>
-              {(() => { const photos = (Array.isArray(selectedStay.images) ? selectedStay.images : []).filter(Boolean); const allPhotos = photos.length ? photos : [selectedStay.image || selectedStay.imageUrl].filter(Boolean); return allPhotos.length > 0 ? <div className="mt-4 grid grid-cols-2 gap-2">{allPhotos.map((photo, index) => <img key={`${selectedStay.id}-photo-${index}`} src={photo} alt={`${selectedStay.name || "Accommodation"} photo ${index + 1}`} className={`h-40 w-full rounded-2xl object-cover ${index === 0 && allPhotos.length % 2 === 1 ? "col-span-2 h-52" : ""}`} loading="lazy" />)}</div> : null; })()}
-              <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                <p><span className="text-slate-500">Type</span><br /><strong>{selectedStay.type || selectedStay.roomType || "Not specified"}</strong></p>
-                <p><span className="text-slate-500">Location</span><br /><strong>{selectedStay.location || "Palampur"}</strong></p>
-                <p><span className="text-slate-500">Institution</span><br /><strong>{selectedStay.institution || "Not specified"}</strong></p>
-                <p><span className="text-slate-500">Monthly rent</span><br /><strong>₹{Number(selectedStay.rent ?? selectedStay.price ?? 0).toLocaleString("en-IN")}</strong></p>
-                <p><span className="text-slate-500">Bathroom</span><br /><strong>{selectedStay.bathroom || "Not specified"}</strong></p>
-                <p><span className="text-slate-500">Meals</span><br /><strong>{selectedStay.meals === true ? "Available" : selectedStay.meals === false ? "Not included" : selectedStay.meals || "Not specified"}</strong></p>
-                <p><span className="text-slate-500">Beds in room</span><br /><strong>{selectedStay.beds || "Not specified"}</strong></p>
-                <p><span className="text-slate-500">Furnishing</span><br /><strong>{selectedStay.furnished || "Not specified"}</strong></p>
-              </div>
-              {Array.isArray(selectedStay.furnitureDetails) && selectedStay.furnitureDetails.length > 0 && <div className="mt-4"><p className="mb-2 text-sm font-bold text-stone-800">Furniture included</p><div className="flex flex-wrap gap-2">{selectedStay.furnitureDetails.map((item, index) => <span key={`detail-furniture-${index}`} className="rounded-full bg-orange-50 px-3 py-1 text-sm text-stone-700">{item}</span>)}</div></div>}
-              {selectedStay.description && <p className="mt-4 leading-6 text-stone-600">{selectedStay.description}</p>}
-              {Array.isArray(selectedStay.facilities) && selectedStay.facilities.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{selectedStay.facilities.map((item, index) => <span key={`${item}-${index}`} className="rounded-full bg-orange-50 px-3 py-1 text-sm">{item}</span>)}</div>}
-              <button type="button" onClick={() => { setBookingMessage(""); setBookingError(""); setBookingStay(selectedStay); setSelectedStay(null); }} className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white hover:bg-orange-800"><CalendarDays size={18} /> Book a visit</button>
-            </section>
-          </div>
-        )}
+        {selectedStay && (() => {
+          const { furnitureItems, facilityItems } = splitFurnishingAndFacilities(selectedStay);
+          const photos = (Array.isArray(selectedStay.images) ? selectedStay.images : []).filter(Boolean);
+          const allPhotos = photos.length ? photos : [selectedStay.image || selectedStay.imageUrl].filter(Boolean);
+          return (
+            <div className={`modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 sm:p-4 dark:bg-black/70 ${closingModal === "stay" ? "is-closing" : ""}`} onClick={() => closeWithAnimation("stay", () => setSelectedStay(null))}>
+              <section role="dialog" aria-modal="true" aria-label="Stay details" className={`modal-panel max-h-[90svh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl transition-colors sm:p-7 dark:border dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#faf3eb] ${closingModal === "stay" ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold uppercase tracking-wide text-orange-700 dark:text-[#fbbf77]">Stay details</p>
+                    <h2 className="mt-1 wrap-break-word text-2xl font-extrabold text-stone-900 dark:text-[#faf3eb]">{selectedStay.name || selectedStay.title || "Stay details"}</h2>
+                  </div>
+                  <button type="button" onClick={() => closeWithAnimation("stay", () => setSelectedStay(null))} aria-label="Close details" className="shrink-0 rounded-full p-2 hover:bg-orange-50 dark:hover:bg-[#272b52]"><X size={20} /></button>
+                </div>
+
+                {allPhotos.length > 0 && (
+                  <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {allPhotos.map((photo, index) => (
+                      <img
+                        key={`${selectedStay.id}-photo-${index}`}
+                        src={photo}
+                        alt={`${selectedStay.name || "Accommodation"} photograph ${index + 1}`}
+                        className={`w-full rounded-2xl object-cover ${index === 0 && allPhotos.length % 2 === 1 ? "h-48 sm:col-span-2 sm:h-56" : "h-44"}`}
+                        loading="lazy"
+                      />
+                    ))}
+                  </div>
+                )}
+
+                <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-orange-100 bg-[#fffaf5] p-4 text-sm transition-colors dark:border-[#342e57] dark:bg-[#222546]">
+                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Type</span><br /><strong>{selectedStay.type || selectedStay.roomType || "Not specified"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Location</span><br /><strong>{selectedStay.location || "Palampur"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Institution</span><br /><strong>{selectedStay.institution || "Not specified"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Monthly rent</span><br /><strong className="text-orange-800 dark:text-[#fbbf77]">₹{Number(selectedStay.rent ?? selectedStay.price ?? 0).toLocaleString("en-IN")}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Bathroom</span><br /><strong>{selectedStay.bathroom || "Attached"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Meals</span><br /><strong>{selectedStay.meals === true ? "Available" : selectedStay.meals === false ? "Not included" : selectedStay.meals || "Not specified"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Beds in room</span><br /><strong>{selectedStay.beds || "Not specified"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Furnishing</span><br /><strong>{selectedStay.furnished || "Not specified"}</strong></p>
+                </div>
+
+                {selectedStay.description && (
+                  <p className="mt-4 text-sm leading-6 text-stone-600 sm:text-base dark:text-[#cfc7de]">{selectedStay.description}</p>
+                )}
+
+                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-2xl border border-orange-100 bg-[#fff7ef] p-4 transition-colors dark:border-[#3e3766] dark:bg-[#242142]">
+                    <p className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-orange-800 dark:text-[#fbbf77]">
+                      <BedDouble size={15} /> Furnished With
+                    </p>
+                    {furnitureItems.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {furnitureItems.map((item, index) => (
+                          <span key={`detail-furniture-${index}`} className="rounded-lg border border-orange-100 bg-white px-3 py-1 text-xs font-semibold text-stone-700 dark:border-[#423868] dark:bg-[#191d36] dark:text-[#f6dfc5]">
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-stone-500 dark:text-[#a69ec0]">Furnishing items available on request.</p>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200/80 bg-slate-50 p-4 transition-colors dark:border-[#36385c] dark:bg-[#1e2340]">
+                    <p className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-[#d8d1e8]">
+                      <ShieldCheck size={15} className="text-orange-700 dark:text-[#fbbf77]" /> Facilities &amp; Amenities
+                    </p>
+                    {facilityItems.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {facilityItems.map((item, index) => (
+                          <span key={`detail-facility-${index}`} className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 dark:border-[#36385c] dark:bg-[#141830] dark:text-[#d8d1e8]">
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-stone-500 dark:text-[#a69ec0]">Additional facilities available on request.</p>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => { setBookingMessage(""); setBookingError(""); setBookingStay(selectedStay); setSelectedStay(null); }}
+                  className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-orange-800 active:scale-[0.985] dark:bg-[#d9622b] dark:hover:bg-[#ea743d]"
+                >
+                  <CalendarDays size={18} /> Book a visit
+                </button>
+              </section>
+            </div>
+          );
+        })()}
 
         {bookingStay && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" onClick={() => { if (!bookingSubmitting) { setBookingStay(null); setBookingError(""); } }}>
-            <section role="dialog" aria-modal="true" aria-label="Book a visit" className="modal-panel w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl" onClick={(event) => event.stopPropagation()}>
-              <div className="flex items-start justify-between gap-4"><div><p className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-orange-700"><Sparkles size={15} /> A little step closer</p><h2 className="mt-1 text-2xl font-extrabold">Book a visit</h2><p className="mt-1 text-sm text-stone-600">{bookingStay.name || bookingStay.title}</p></div><button type="button" onClick={() => { if (!bookingSubmitting) { setBookingStay(null); setBookingError(""); } }} disabled={bookingSubmitting} aria-label="Close booking form" className="rounded-full p-2 hover:bg-orange-50"><X size={20} /></button></div>
-              {!currentUser && <p className="mt-4 rounded-xl bg-orange-50 p-3 text-sm text-orange-800">Please log in to submit a visit request.</p>}
-              {bookingMessage ? <div className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50 p-5 text-center text-sm text-emerald-800"><div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-white text-emerald-600"><PartyPopper size={25} /></div><p className="font-bold">Request sent with love!</p><p className="mt-1">{bookingMessage}</p></div> : <form className="mt-5 space-y-4" onSubmit={handleBookingSubmit}>
-                {bookingError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{bookingError}</p>}
-                <label className="block text-sm font-semibold">Your name<input required name="visitorName" autoComplete="name" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal" placeholder="Enter your name" /></label>
-                <label className="block text-sm font-semibold">Phone number<input required name="visitorPhone" type="tel" pattern="[0-9+() -]{7,18}" autoComplete="tel" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal" placeholder="Enter phone number" /></label>
-                <label className="block text-sm font-semibold">Preferred visit date<input required name="visitDate" type="date" min={new Date().toLocaleDateString("en-CA")} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal" /></label>
-                <button type="submit" disabled={bookingSubmitting} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-60"><CalendarDays size={18} /> {bookingSubmitting ? "Sending..." : "Send visit request"}</button>
+          <div className={`modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 dark:bg-black/70 ${closingModal === "booking" ? "is-closing" : ""}`} onClick={() => { if (!bookingSubmitting) closeWithAnimation("booking", () => { setBookingStay(null); setBookingError(""); }); }}>
+            <section role="dialog" aria-modal="true" aria-label="Book a visit" className={`modal-panel w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl transition-colors dark:border dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#faf3eb] ${closingModal === "booking" ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}>
+              <div className="flex items-start justify-between gap-4"><div><p className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-orange-700 dark:text-[#fbbf77]"><Sparkles size={15} /> A little step closer</p><h2 className="mt-1 text-2xl font-extrabold">Book a visit</h2><p className="mt-1 text-sm text-stone-600 dark:text-[#cfc7de]">{bookingStay.name || bookingStay.title}</p></div><button type="button" onClick={() => { if (!bookingSubmitting) closeWithAnimation("booking", () => { setBookingStay(null); setBookingError(""); }); }} disabled={bookingSubmitting} aria-label="Close booking form" className="rounded-full p-2 hover:bg-orange-50 dark:hover:bg-[#272b52]"><X size={20} /></button></div>
+              {!currentUser && <p className="mt-4 rounded-xl bg-orange-50 p-3 text-sm text-orange-800 dark:bg-[#262348] dark:text-[#fbbf77]">Please log in to submit a visit request.</p>}
+              {bookingMessage ? <div className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50 p-5 text-center text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-200"><div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-white text-emerald-600 dark:bg-[#191d36] dark:text-emerald-300"><PartyPopper size={25} /></div><p className="font-bold">Request sent with love!</p><p className="mt-1">{bookingMessage}</p></div> : <form className="mt-5 space-y-4" onSubmit={handleBookingSubmit}>
+                {bookingError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-rose-950/60 dark:text-rose-200">{bookingError}</p>}
+                <label className="block text-sm font-semibold">Your name<input required name="visitorName" autoComplete="name" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Enter your name" /></label>
+                <label className="block text-sm font-semibold">Phone number<input required name="visitorPhone" type="tel" pattern="[0-9+() -]{7,18}" autoComplete="tel" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Enter phone number" /></label>
+                <label className="block text-sm font-semibold">Preferred visit date<input required name="visitDate" type="date" min={new Date().toLocaleDateString("en-CA")} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label>
+                <button type="submit" disabled={bookingSubmitting} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]"><CalendarDays size={18} /> {bookingSubmitting ? "Sending..." : "Send visit request"}</button>
               </form>}
-              {bookingMessage && <button type="button" onClick={() => { setBookingStay(null); setBookingError(""); }} className="mt-4 w-full rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white">Done</button>}
+              {bookingMessage && <button type="button" onClick={() => closeWithAnimation("booking", () => { setBookingStay(null); setBookingError(""); })} className="mt-4 w-full rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white transition hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]">Done</button>}
             </section>
           </div>
         )}
 
-        <section id="colleges" className="bg-white/85 py-14 backdrop-blur-[2px]">
+        <section id="colleges" className="border-y border-orange-100/70 bg-white/92 py-14 backdrop-blur-md transition-colors duration-300 dark:border-[#2e294e] dark:bg-[#141830]/88">
           <div className="mx-auto max-w-7xl px-5">
-            <p className="text-sm font-bold uppercase tracking-widest text-orange-700">
+            <p className="text-sm font-bold uppercase tracking-widest text-orange-700 dark:text-[#fbbf77]">
               Student-focused
             </p>
-            <h2 className="mt-2 text-3xl font-extrabold">
+            <h2 className="mt-2 text-3xl font-extrabold text-stone-900 dark:text-[#faf3eb]">
               Explore by institution
             </h2>
 
@@ -1790,7 +2042,7 @@ function App() {
               {institutions.map((college) => (
                 <button
                   key={college}
-                  onPointerMove={handleCardPointerMove}
+                  type="button"
                   onClick={() => {
                     setInstitution(college);
                     setShowWishlist(false);
@@ -1798,14 +2050,14 @@ function App() {
                       .getElementById("stays")
                       ?.scrollIntoView({ behavior: "smooth" });
                   }}
-                  className="interactive-spotlight-card rounded-2xl border border-orange-100 bg-[#fffaf5]/95 p-5 text-left font-semibold transition hover:-translate-y-0.5 hover:border-orange-300 hover:bg-orange-50"
+                  className="rounded-2xl border border-orange-100 bg-[#fffaf5] p-5 text-left font-semibold text-stone-800 shadow-xs transition hover:-translate-y-0.5 hover:border-orange-300 hover:bg-orange-50 hover:shadow-md dark:border-[#342e57] dark:bg-[#1b1f3b] dark:text-[#faf3eb] dark:hover:border-[#fbbf77]/60 dark:hover:bg-[#24294d]"
                 >
                   <GraduationCap
-                    className="mb-3 text-orange-700"
+                    className="mb-3 text-orange-700 dark:text-[#fbbf77]"
                     size={25}
                   />
                   {college}
-                  <p className="mt-3 text-sm font-medium text-orange-700">
+                  <p className="mt-3 text-sm font-medium text-orange-700 dark:text-[#fbbf77]">
                     View stays →
                   </p>
                 </button>
@@ -1814,23 +2066,23 @@ function App() {
           </div>
         </section>
 
-        <section id="about" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-14 sm:py-16">
-          <div className="overflow-hidden rounded-4xl border border-orange-100 bg-[#fff0e5] p-6 sm:p-8 md:p-12">
+        <section id="about" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-14 sm:px-5 sm:py-16">
+          <div className="overflow-hidden rounded-4xl border border-orange-100/80 bg-[#fff3e8]/95 p-6 shadow-xl backdrop-blur-md transition-colors duration-300 sm:p-8 md:p-12 dark:border-[#342e57] dark:bg-[#191d36]/94">
             <div className="grid items-center gap-9 md:grid-cols-[1.15fr_0.85fr] md:gap-12">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-700">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-700 dark:text-[#fbbf77]">
                   About StayHunt
                 </p>
-                <h2 className="mt-3 max-w-xl text-3xl font-extrabold leading-tight text-stone-800 sm:text-4xl">
+                <h2 className="mt-3 max-w-xl text-3xl font-extrabold leading-tight text-stone-800 sm:text-4xl dark:text-[#faf3eb]">
                   Finding the right stay, made simpler.
                 </h2>
-                <p className="mt-5 max-w-2xl leading-7 text-stone-600">
+                <p className="mt-5 max-w-2xl leading-7 text-stone-600 dark:text-[#cfc7de]">
                   Moving to a new city for studies can feel overwhelming.
                   StayHunt helps students explore PGs and rooms around your
                   colleges and universities in Palampur, compare important
                   details, and shortlist places that suit their needs.
                 </p>
-                <p className="mt-3 max-w-2xl leading-7 text-stone-600">
+                <p className="mt-3 max-w-2xl leading-7 text-stone-600 dark:text-[#cfc7de]">
                   From room type and monthly rent to facilities and location,
                   the aim is to bring useful accommodation information together
                   in one simple place.
@@ -1838,52 +2090,52 @@ function App() {
                 <a
                   href="#stays"
                   onClick={() => setShowWishlist(false)}
-                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-orange-700 px-6 py-3 font-semibold text-white transition hover:bg-orange-800"
+                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-orange-700 px-6 py-3 font-semibold text-white transition hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_6px_22px_rgba(245,158,11,0.24)]"
                 >
                   Browse listings <Search size={17} />
                 </a>
               </div>
 
-              <div className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm sm:p-6">
-                <h3 className="text-lg font-extrabold text-stone-800">
+              <div className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm transition-colors sm:p-6 dark:border-[#342e57] dark:bg-[#222546]">
+                <h3 className="text-lg font-extrabold text-stone-800 dark:text-[#faf3eb]">
                   What you can do on StayHunt
                 </h3>
                 <div className="mt-5 space-y-5">
                   <div className="flex items-start gap-4">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#fff0e5] text-orange-700">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#fff0e5] text-orange-700 transition-colors dark:bg-[#2c2b52] dark:text-[#fbbf77]">
                       <Search size={21} />
                     </span>
                     <div>
-                      <p className="font-bold text-stone-800">Easy exploration</p>
-                      <p className="mt-1 text-sm leading-6 text-stone-600">
+                      <p className="font-bold text-stone-800 dark:text-[#faf3eb]">Easy exploration</p>
+                      <p className="mt-1 text-sm leading-6 text-stone-600 dark:text-[#cfc7de]">
                         Browse stays and compare rent, room types and listed facilities.
                       </p>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#fff0e5] text-orange-700">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#fff0e5] text-orange-700 transition-colors dark:bg-[#2c2b52] dark:text-[#fbbf77]">
                       <MapPin size={21} />
                     </span>
                     <div>
-                      <p className="font-bold text-stone-800">Student-focused locations</p>
-                      <p className="mt-1 text-sm leading-6 text-stone-600">
+                      <p className="font-bold text-stone-800 dark:text-[#faf3eb]">Student-focused locations</p>
+                      <p className="mt-1 text-sm leading-6 text-stone-600 dark:text-[#cfc7de]">
                         Explore accommodation around institutions in and near Palampur.
                       </p>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#fff0e5] text-orange-700">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#fff0e5] text-orange-700 transition-colors dark:bg-[#2c2b52] dark:text-[#fbbf77]">
                       <Heart size={21} />
                     </span>
                     <div>
-                      <p className="font-bold text-stone-800">Save your favourites</p>
-                      <p className="mt-1 text-sm leading-6 text-stone-600">
+                      <p className="font-bold text-stone-800 dark:text-[#faf3eb]">Save your favourites</p>
+                      <p className="mt-1 text-sm leading-6 text-stone-600 dark:text-[#cfc7de]">
                         Keep the stays you like together in your personal wishlist.
                       </p>
                     </div>
                   </div>
                 </div>
-                <div className="mt-6 rounded-2xl bg-orange-700 px-5 py-4 text-white">
+                <div className="mt-6 rounded-2xl bg-orange-700 px-5 py-4 text-white transition-colors dark:bg-gradient-to-r dark:from-[#c2410c] dark:to-[#9a3412]">
                   <p className="text-lg font-extrabold">Your stay. Your comfort. Your choice.</p>
                   <p className="mt-1 text-sm leading-6 text-orange-100">
                     Making the student stay search a little easier.
@@ -1897,43 +2149,43 @@ function App() {
 
       </main>
 
-      {showTerms && <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4" onClick={() => setShowTerms(false)}><section role="dialog" aria-modal="true" aria-label="Terms and Conditions" className="modal-panel max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl" onClick={(event) => event.stopPropagation()}><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-orange-700">StayHunt</p><h2 className="mt-1 text-2xl font-extrabold">Terms &amp; Conditions</h2></div><button type="button" onClick={() => setShowTerms(false)} aria-label="Close terms" className="rounded-full p-2 hover:bg-orange-50"><X size={20}/></button></div><div className="mt-5 space-y-4 text-sm leading-6 text-stone-600"><p><strong>1. Informational purpose:</strong> StayHunt helps students discover and compare accommodation listings. Listing information is provided by property owners or administrators and should be confirmed before making a decision.</p><p><strong>2. Accuracy and availability:</strong> Rent, facilities, photographs, furnishing, bed count and availability may change. Contact the property provider and verify all details in person before paying any amount.</p><p><strong>3. Visit requests:</strong> Submitting a visit request is only a request to contact or arrange a visit. It is not a confirmed booking, rental agreement or guarantee of accommodation.</p><p><strong>4. User responsibility:</strong> Users should provide accurate contact details, communicate respectfully and independently review the property, terms, safety and payment arrangements.</p><p><strong>5. Payments:</strong> Do not send money based only on a listing or a message. Verify the property and the person receiving payment directly before making any payment.</p><p><strong>6. Changes:</strong> StayHunt may update listings or these terms as the service changes. Continued use of the website means you acknowledge the latest displayed terms.</p><p><strong>7. Contact:</strong> For website-related queries, use the contact details shown in the footer.</p></div><button type="button" onClick={() => setShowTerms(false)} className="mt-6 w-full rounded-xl bg-orange-700 px-4 py-3 font-bold text-white hover:bg-orange-800">I understand</button></section></div>}
+      {showTerms && <div className={`modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4 dark:bg-black/70 ${closingModal === "terms" ? "is-closing" : ""}`} onClick={() => closeWithAnimation("terms", () => setShowTerms(false))}><section role="dialog" aria-modal="true" aria-label="Terms and Conditions" className={`modal-panel max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl transition-colors dark:border dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#faf3eb] ${closingModal === "terms" ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-[#fbbf77]">StayHunt</p><h2 className="mt-1 text-2xl font-extrabold">Terms &amp; Conditions</h2></div><button type="button" onClick={() => closeWithAnimation("terms", () => setShowTerms(false))} aria-label="Close terms" className="rounded-full p-2 hover:bg-orange-50 dark:hover:bg-[#272b52]"><X size={20}/></button></div><div className="mt-5 space-y-4 text-sm leading-6 text-stone-600 dark:text-[#cfc7de]"><p><strong className="dark:text-[#faf3eb]">1. Informational purpose:</strong> StayHunt helps students discover and compare accommodation listings. Listing information is provided by property owners or administrators and should be confirmed before making a decision.</p><p><strong className="dark:text-[#faf3eb]">2. Accuracy and availability:</strong> Rent, facilities, photographs, furnishing, bed count and availability may change. Contact the property provider and verify all details in person before paying any amount.</p><p><strong className="dark:text-[#faf3eb]">3. Visit requests:</strong> Submitting a visit request is only a request to contact or arrange a visit. It is not a confirmed booking, rental agreement or guarantee of accommodation.</p><p><strong className="dark:text-[#faf3eb]">4. User responsibility:</strong> Users should provide accurate contact details, communicate respectfully and independently review the property, terms, safety and payment arrangements.</p><p><strong className="dark:text-[#faf3eb]">5. Payments:</strong> Do not send money based only on a listing or a message. Verify the property and the person receiving payment directly before making any payment.</p><p><strong className="dark:text-[#faf3eb]">6. Changes:</strong> StayHunt may update listings or these terms as the service changes. Continued use of the website means you acknowledge the latest displayed terms.</p><p><strong className="dark:text-[#faf3eb]">7. Contact:</strong> For website-related queries, use the contact details shown in the footer.</p></div><button type="button" onClick={() => closeWithAnimation("terms", () => setShowTerms(false))} className="mt-6 w-full rounded-xl bg-orange-700 px-4 py-3 font-bold text-white transition hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]">I understand</button></section></div>}
 
-      <footer className="relative z-10 border-t border-orange-100 bg-[#fff7ef]/90 px-5 pb-6 pt-10 backdrop-blur-[2px]">
+      <footer className="relative z-10 border-t border-orange-100/80 bg-[#fff7ef]/95 px-5 pb-6 pt-10 backdrop-blur-md transition-colors duration-300 dark:border-[#2e294e] dark:bg-[#141830]/95">
         <div className="mx-auto grid max-w-7xl gap-9 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
-            <a href="#home" onClick={scrollToTop} className="inline-flex items-center text-2xl font-extrabold tracking-tight text-stone-800">
-              Stay<span className="text-orange-700">Hunt</span><Sparkles size={15} className="ml-1 text-orange-500" />
+            <a href="#home" onClick={scrollToTop} className="inline-flex items-center text-2xl font-extrabold tracking-tight text-stone-800 dark:text-[#faf3eb]">
+              Stay<span className="text-orange-700 dark:text-[#fbbf77]">Hunt</span><Sparkles size={15} className="ml-1 text-orange-500 dark:text-[#fbbf77]" />
             </a>
-            <p className="mt-3 max-w-md text-sm leading-7 text-stone-600">A student-focused accommodation finder to help you explore rooms and PGs around Palampur and nearby institutions.</p>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">Your stay. Your comfort. Your choice.</p>
+            <p className="mt-3 max-w-md text-sm leading-7 text-stone-600 dark:text-[#cfc7de]">A student-focused accommodation finder to help you explore rooms and PGs around Palampur and nearby institutions.</p>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700 dark:text-[#fbbf77]">Your stay. Your comfort. Your choice.</p>
           </div>
           <div>
-            <h3 className="font-extrabold text-stone-800">Quick links</h3>
-            <div className="mt-4 flex flex-col items-start gap-3 text-sm text-stone-600">
-              <button type="button" onClick={openStays} className="transition hover:text-orange-700">Explore stays</button>
-              <button type="button" onClick={openWishlist} className="transition hover:text-orange-700">My wishlist</button>
-              <a href="#about" className="transition hover:text-orange-700">About us</a>
-              <button type="button" onClick={() => setShowTerms(true)} className="transition hover:text-orange-700">Terms &amp; Conditions</button>
+            <h3 className="font-extrabold text-stone-800 dark:text-[#faf3eb]">Quick links</h3>
+            <div className="mt-4 flex flex-col items-start gap-3 text-sm text-stone-600 dark:text-[#cfc7de]">
+              <button type="button" onClick={openStays} className="transition hover:text-orange-700 dark:hover:text-[#fbbf77]">Explore stays</button>
+              <button type="button" onClick={openWishlist} className="transition hover:text-orange-700 dark:hover:text-[#fbbf77]">My wishlist</button>
+              <a href="#about" className="transition hover:text-orange-700 dark:hover:text-[#fbbf77]">About us</a>
+              <button type="button" onClick={() => setShowTerms(true)} className="transition hover:text-orange-700 dark:hover:text-[#fbbf77]">Terms &amp; Conditions</button>
             </div>
           </div>
           <div>
-            <h3 className="font-extrabold text-stone-800">Contact</h3>
-            <div className="mt-4 space-y-3 text-sm text-stone-600">
-              <a href="tel:9317424196" className="block transition hover:text-orange-700">+91 9317424196</a>
+            <h3 className="font-extrabold text-stone-800 dark:text-[#faf3eb]">Contact</h3>
+            <div className="mt-4 space-y-3 text-sm text-stone-600 dark:text-[#cfc7de]">
+              <a href="tel:9317424196" className="block transition hover:text-orange-700 dark:hover:text-[#fbbf77]">+91 9317424196</a>
               <p>Palampur, Kangra,<br />Himachal Pradesh, India</p>
             </div>
           </div>
         </div>
-        <div className="mx-auto mt-9 flex max-w-7xl flex-col justify-between gap-2 border-t border-orange-100 pt-5 text-xs text-stone-500 sm:flex-row">
+        <div className="mx-auto mt-9 flex max-w-7xl flex-col justify-between gap-2 border-t border-orange-100 pt-5 text-xs text-stone-500 sm:flex-row dark:border-[#2e294e] dark:text-[#a69ec0]">
           <p>© {new Date().getFullYear()} StayHunt. All rights reserved.</p>
           <p>Made for students, with care · Palampur, Himachal Pradesh</p>
         </div>
       </footer>
       <div className="fixed bottom-5 right-4 z-40 flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
-        {showBackToTop && <button type="button" onClick={scrollToTop} aria-label="Back to top" title="Back to top" className="floating-action inline-flex h-11 w-11 items-center justify-center rounded-full border border-orange-100 bg-white text-orange-800 transition hover:-translate-y-1 hover:bg-orange-50"><ArrowUp size={19} /></button>}
+        {showBackToTop && <button type="button" onClick={scrollToTop} aria-label="Back to top" title="Back to top" className="floating-action inline-flex h-11 w-11 items-center justify-center rounded-full border border-orange-100 bg-white text-orange-800 transition hover:-translate-y-1 hover:bg-orange-50 dark:border-[#3e3766] dark:bg-[#191d36] dark:text-[#fbbf77] dark:hover:bg-[#262b4f]"><ArrowUp size={19} /></button>}
       </div>
-      {toastMessage && <div role="status" className="fixed bottom-5 left-1/2 z-100 -translate-x-1/2 rounded-full bg-stone-900 px-5 py-3 text-sm font-semibold text-white shadow-xl">{toastMessage}</div>}
+      {toastMessage && <div role="status" className="fixed bottom-5 left-1/2 z-100 -translate-x-1/2 rounded-full bg-stone-900 px-5 py-3 text-sm font-semibold text-white shadow-xl dark:border dark:border-[#443c70] dark:bg-[#222546] dark:text-[#faf3eb]">{toastMessage}</div>}
     </div>
   );
 }
