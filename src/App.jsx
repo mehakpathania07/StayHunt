@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { getFirestoreListings } from "./firestoreTest";
 import { auth, db } from "./firebase";
+import InteractiveBackdrop from "./components/InteractiveBackdrop";
 import confetti from "canvas-confetti";
 import {
   addDoc,
@@ -83,6 +84,7 @@ function App() {
   const [bookingError, setBookingError] = useState("");
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const bookingSubmittingRef = useRef(false);
+  const heroRef = useRef(null);
   const [toastMessage, setToastMessage] = useState("");
   const toastTimerRef = useRef(null);
   const [roomType, setRoomType] = useState("All types");
@@ -842,8 +844,35 @@ function App() {
     if (!currentUser) openAuth("login");
   }
 
+  function handleHeroPointerMove(event) {
+    if (event.pointerType !== "mouse" || !heroRef.current) return;
+    const rect = heroRef.current.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const nx = (x / Math.max(rect.width, 1) - 0.5) * 2;
+    const ny = (y / Math.max(rect.height, 1) - 0.5) * 2;
+    heroRef.current.style.setProperty("--hero-mx", nx.toFixed(3));
+    heroRef.current.style.setProperty("--hero-my", ny.toFixed(3));
+    heroRef.current.style.setProperty("--hero-px", `${x}px`);
+    heroRef.current.style.setProperty("--hero-py", `${y}px`);
+  }
+
+  function handleHeroPointerLeave() {
+    if (!heroRef.current) return;
+    heroRef.current.style.setProperty("--hero-mx", "0");
+    heroRef.current.style.setProperty("--hero-my", "0");
+  }
+
+  function handleCardPointerMove(event) {
+    if (event.pointerType !== "mouse") return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty("--card-x", `${event.clientX - rect.left}px`);
+    event.currentTarget.style.setProperty("--card-y", `${event.clientY - rect.top}px`);
+  }
+
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[#fffaf5] text-stone-800">
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#fffaf5] text-stone-800">
+      <InteractiveBackdrop />
       {showWelcomeIntro && (
         <div className="welcome-overlay fixed inset-0 z-200 flex min-h-100svh items-center justify-center overflow-hidden bg-[#fff0e8] px-5" role="dialog" aria-label="Welcome to StayHunt">
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -905,11 +934,121 @@ function App() {
         .hero-enter { animation: fadeUp .75s both; } .hero-enter-2 { animation: fadeUp .8s .12s both; } .hero-enter-3 { animation: fadeUp .8s .24s both; } .hero-photo { animation: floatPhoto 6s ease-in-out infinite; }
         [data-reveal] { opacity: 0; transform: translateY(20px); transition: opacity .65s ease, transform .65s ease; }
         [data-reveal].is-visible { opacity: 1; transform: translateY(0); }
+        .stay-card { position: relative; }
         .stay-card:hover img { transform: scale(1.045); } .stay-card img { transition: transform .55s ease; }
         .heart-pop { animation: heartPop .38s ease; } .modal-panel { animation: modalIn .22s ease-out both; }
         .cloud { position:absolute; width:100px; height:28px; border-radius:999px; background:rgba(255,255,255,.58); filter:blur(.2px); animation:driftCloud 42s linear infinite; }
         .cloud:before,.cloud:after { content:""; position:absolute; bottom:8px; border-radius:50%; background:inherit; } .cloud:before { width:38px;height:38px;left:17px; } .cloud:after { width:48px;height:48px;left:43px; }
+        @keyframes orbDriftA { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(5vw,4vh,0) scale(1.08); } }
+        @keyframes orbDriftB { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(-5vw,5vh,0) scale(1.12); } }
+        @keyframes orbDriftC { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(4vw,-5vh,0) scale(1.06); } }
+        .ambient-dot-grid {
+          background-image: radial-gradient(rgba(194, 65, 12, 0.11) 1px, transparent 1px);
+          background-size: 28px 28px;
+          mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, rgba(0, 0, 0, 0.7), transparent 100%);
+          -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, rgba(0, 0, 0, 0.7), transparent 100%);
+        }
+        .ambient-orb {
+          position: absolute;
+          border-radius: 9999px;
+          filter: blur(72px);
+          will-change: transform;
+        }
+        .ambient-orb-1 {
+          top: -8rem;
+          left: -6rem;
+          width: 28rem;
+          height: 28rem;
+          background: radial-gradient(circle, rgba(251, 146, 60, 0.24), rgba(253, 186, 116, 0.08) 65%, transparent 75%);
+          animation: orbDriftA 18s ease-in-out infinite;
+        }
+        .ambient-orb-2 {
+          top: 28%;
+          right: -8rem;
+          width: 30rem;
+          height: 30rem;
+          background: radial-gradient(circle, rgba(244, 114, 182, 0.13), rgba(251, 146, 60, 0.14) 55%, transparent 75%);
+          animation: orbDriftB 22s ease-in-out infinite;
+        }
+        .ambient-orb-3 {
+          bottom: -10rem;
+          left: 22%;
+          width: 32rem;
+          height: 24rem;
+          background: radial-gradient(circle, rgba(253, 186, 116, 0.22), rgba(234, 88, 12, 0.06) 65%, transparent 78%);
+          animation: orbDriftC 20s ease-in-out infinite;
+        }
+        .cursor-spotlight {
+          position: fixed;
+          left: 0;
+          top: 0;
+          width: 520px;
+          height: 520px;
+          border-radius: 9999px;
+          opacity: 0;
+          transition: opacity 0.35s ease;
+          background: radial-gradient(circle, rgba(251, 146, 60, 0.16) 0%, rgba(249, 115, 22, 0.07) 38%, transparent 72%);
+          will-change: transform, opacity;
+        }
+        .cursor-ring {
+          width: 34px;
+          height: 34px;
+          border-radius: 9999px;
+          border: 1.5px solid rgba(194, 65, 12, 0.38);
+          background: rgba(251, 146, 60, 0.05);
+          opacity: 0;
+          transition: width 0.22s ease, height 0.22s ease, border-color 0.22s ease, background-color 0.22s ease, opacity 0.25s ease;
+          will-change: transform, width, height, opacity;
+        }
+        .cursor-ring[data-active="true"] {
+          width: 50px;
+          height: 50px;
+          border-color: rgba(194, 65, 12, 0.65);
+          background: rgba(251, 146, 60, 0.11);
+        }
+        .cursor-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 9999px;
+          background: #c2410c;
+          opacity: 0;
+          transition: opacity 0.25s ease;
+          will-change: transform, opacity;
+        }
+        @media (hover: hover) and (pointer: fine) {
+          .hero-spotlight-glow {
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            background: radial-gradient(460px circle at var(--hero-px, 50%) var(--hero-py, 40%), rgba(255, 255, 255, 0.55), rgba(251, 146, 60, 0.14) 45%, transparent 75%);
+          }
+          .hero-section:hover .hero-spotlight-glow { opacity: 1; }
+          .hero-parallax-photo {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            transform: translate3d(calc(var(--hero-mx, 0) * -10px), calc(var(--hero-my, 0) * -8px), 0);
+          }
+          .hero-mountains-parallax {
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            transform: translate3d(calc(var(--hero-mx, 0) * 14px), calc(var(--hero-my, 0) * 6px), 0);
+          }
+          .interactive-spotlight-card { position: relative; overflow: hidden; }
+          .interactive-spotlight-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            border-radius: inherit;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            background: radial-gradient(280px circle at var(--card-x, 50%) var(--card-y, 50%), rgba(251, 146, 60, 0.14), transparent 70%);
+          }
+          .interactive-spotlight-card:hover::after { opacity: 1; }
+        }
         @media (max-width: 767px) {
+          .ambient-orb { filter: blur(56px); opacity: 0.75; }
+          .ambient-orb-1 { width: 16rem; height: 16rem; top: -4rem; left: -4rem; }
+          .ambient-orb-2 { width: 17rem; height: 17rem; right: -5rem; }
+          .ambient-orb-3 { width: 18rem; height: 14rem; bottom: -5rem; }
+          .cursor-spotlight, .cursor-ring, .cursor-dot, .hero-spotlight-glow { display: none !important; }
           .hero-photo { animation: none !important; border-radius: 24px; }
           .hero-photo img { height: 210px !important; object-position: center 54%; }
           .hero-clouds, .hero-mountains { display: none !important; }
@@ -971,7 +1110,7 @@ function App() {
           .stay-card .grid.grid-cols-2 { column-gap:8px !important; }
           .stay-card .grid.grid-cols-2 p { font-size:11px !important; }
         }
-        @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; } .cloud { display:none !important; } [data-reveal] { opacity:1; transform:none; } }
+        @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; } .cloud, .cursor-spotlight, .cursor-ring, .cursor-dot, .hero-spotlight-glow { display:none !important; } [data-reveal] { opacity:1; transform:none; } }
       `}</style>
       <header className="sticky top-0 z-30 border-b border-orange-100 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-4">
@@ -1142,16 +1281,22 @@ function App() {
         </section>
       )}
 
-      <main id="home">
-        <section className="relative overflow-hidden bg-[#fff0e5]">
+      <main id="home" className="relative z-10">
+        <section
+          ref={heroRef}
+          onPointerMove={handleHeroPointerMove}
+          onPointerLeave={handleHeroPointerLeave}
+          className="hero-section relative overflow-hidden bg-[#fff0e5]/85 backdrop-blur-[2px]"
+        >
+          <div className="hero-spotlight-glow pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="hero-clouds cloud" aria-hidden="true" style={{ top: "15%", left: "-15%" }} />
           <div className="hero-clouds cloud" aria-hidden="true" style={{ top: "29%", left: "-35%", animationDelay: "-18s", transform: "scale(.72)" }} />
-          <svg aria-hidden="true" className="hero-mountains pointer-events-none absolute bottom-0 left-0 h-36 w-full" viewBox="0 0 1440 180" preserveAspectRatio="none">
+          <svg aria-hidden="true" className="hero-mountains hero-mountains-parallax pointer-events-none absolute bottom-0 left-0 h-36 w-full" viewBox="0 0 1440 180" preserveAspectRatio="none">
             <path d="M0 125 L155 35 L235 88 L360 8 L500 112 L620 45 L760 130 L900 28 L1055 112 L1190 42 L1320 105 L1440 55 L1440 180 L0 180Z" fill="#f3c5a8" opacity=".78" />
             <path d="M310 35 L360 8 L405 43 L380 36 L360 20 L340 43Z M850 55 L900 28 L950 62 L920 51 L900 39 L880 58Z M1155 58 L1190 42 L1225 67 L1200 59 L1190 51 L1178 65Z" fill="#fffaf5" opacity=".95" />
             <path d="M0 145 Q220 100 420 145 T840 142 T1260 138 T1440 130 L1440 180 L0 180Z" fill="#fffaf5" />
           </svg>
-          <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-5 py-8 sm:gap-8 sm:px-5 sm:py-14 md:grid-cols-2 md:py-24">
+          <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-5 py-8 sm:gap-8 sm:px-5 sm:py-14 md:grid-cols-2 md:py-24">
             <div className="hero-copy">
               <p className="hero-enter mb-3 inline-flex rounded-full bg-white px-4 py-2 text-xs font-semibold text-orange-800 sm:mb-4 sm:text-sm">
                 Student stays in Palampur
@@ -1169,18 +1314,20 @@ function App() {
 
               <a
                 href="#stays"
-                className="hero-enter-3 mt-5 inline-flex items-center gap-2 rounded-full bg-orange-700 px-6 py-3 font-semibold text-white shadow-sm hover:bg-orange-800 sm:mt-7"
+                className="hero-enter-3 mt-5 inline-flex items-center gap-2 rounded-full bg-orange-700 px-6 py-3 font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-orange-800 sm:mt-7"
               >
                 Find your stay <Search size={18} />
               </a>
             </div>
 
-            <div className="overflow-hidden rounded-3xl hero-photo md:rounded-4xl">
-              <img
-                src="https://i.pinimg.com/736x/69/a5/c1/69a5c13b63e30f29c9e470cde3162256.jpg?auto=format&fit=crop&w=1200&q=85"
-                alt="Comfortable room interior"
-                className="h-64 w-full rounded-3xl object-cover sm:h-80 md:h-26rem"
-              />
+            <div className="hero-parallax-photo">
+              <div className="overflow-hidden rounded-3xl hero-photo shadow-sm md:rounded-4xl">
+                <img
+                  src="https://i.pinimg.com/736x/69/a5/c1/69a5c13b63e30f29c9e470cde3162256.jpg?auto=format&fit=crop&w=1200&q=85"
+                  alt="Comfortable room interior"
+                  className="h-64 w-full rounded-3xl object-cover sm:h-80 md:h-26rem"
+                />
+              </div>
             </div>
           </div>
         </section>
@@ -1390,7 +1537,8 @@ function App() {
                   <article
                     key={stay.id}
                     data-reveal
-                    className="stay-card overflow-hidden rounded-3xl border border-orange-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
+                    onPointerMove={handleCardPointerMove}
+                    className="stay-card interactive-spotlight-card overflow-hidden rounded-3xl border border-orange-100 bg-white/95 backdrop-blur-sm transition hover:-translate-y-1 hover:shadow-lg"
                   >
                     <div className="relative h-56 bg-orange-50">
                       {(Array.isArray(stay.images) && stay.images.length > 0) || stay.image || stay.imageUrl ? (
@@ -1629,7 +1777,7 @@ function App() {
           </div>
         )}
 
-        <section id="colleges" className="bg-white py-14">
+        <section id="colleges" className="bg-white/85 py-14 backdrop-blur-[2px]">
           <div className="mx-auto max-w-7xl px-5">
             <p className="text-sm font-bold uppercase tracking-widest text-orange-700">
               Student-focused
@@ -1642,6 +1790,7 @@ function App() {
               {institutions.map((college) => (
                 <button
                   key={college}
+                  onPointerMove={handleCardPointerMove}
                   onClick={() => {
                     setInstitution(college);
                     setShowWishlist(false);
@@ -1649,7 +1798,7 @@ function App() {
                       .getElementById("stays")
                       ?.scrollIntoView({ behavior: "smooth" });
                   }}
-                  className="rounded-2xl border border-orange-100 bg-[#fffaf5] p-5 text-left font-semibold transition hover:border-orange-300 hover:bg-orange-50"
+                  className="interactive-spotlight-card rounded-2xl border border-orange-100 bg-[#fffaf5]/95 p-5 text-left font-semibold transition hover:-translate-y-0.5 hover:border-orange-300 hover:bg-orange-50"
                 >
                   <GraduationCap
                     className="mb-3 text-orange-700"
@@ -1750,7 +1899,7 @@ function App() {
 
       {showTerms && <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4" onClick={() => setShowTerms(false)}><section role="dialog" aria-modal="true" aria-label="Terms and Conditions" className="modal-panel max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl" onClick={(event) => event.stopPropagation()}><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-orange-700">StayHunt</p><h2 className="mt-1 text-2xl font-extrabold">Terms &amp; Conditions</h2></div><button type="button" onClick={() => setShowTerms(false)} aria-label="Close terms" className="rounded-full p-2 hover:bg-orange-50"><X size={20}/></button></div><div className="mt-5 space-y-4 text-sm leading-6 text-stone-600"><p><strong>1. Informational purpose:</strong> StayHunt helps students discover and compare accommodation listings. Listing information is provided by property owners or administrators and should be confirmed before making a decision.</p><p><strong>2. Accuracy and availability:</strong> Rent, facilities, photographs, furnishing, bed count and availability may change. Contact the property provider and verify all details in person before paying any amount.</p><p><strong>3. Visit requests:</strong> Submitting a visit request is only a request to contact or arrange a visit. It is not a confirmed booking, rental agreement or guarantee of accommodation.</p><p><strong>4. User responsibility:</strong> Users should provide accurate contact details, communicate respectfully and independently review the property, terms, safety and payment arrangements.</p><p><strong>5. Payments:</strong> Do not send money based only on a listing or a message. Verify the property and the person receiving payment directly before making any payment.</p><p><strong>6. Changes:</strong> StayHunt may update listings or these terms as the service changes. Continued use of the website means you acknowledge the latest displayed terms.</p><p><strong>7. Contact:</strong> For website-related queries, use the contact details shown in the footer.</p></div><button type="button" onClick={() => setShowTerms(false)} className="mt-6 w-full rounded-xl bg-orange-700 px-4 py-3 font-bold text-white hover:bg-orange-800">I understand</button></section></div>}
 
-      <footer className="border-t border-orange-100 bg-[#fff7ef] px-5 pb-6 pt-10">
+      <footer className="relative z-10 border-t border-orange-100 bg-[#fff7ef]/90 px-5 pb-6 pt-10 backdrop-blur-[2px]">
         <div className="mx-auto grid max-w-7xl gap-9 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
             <a href="#home" onClick={scrollToTop} className="inline-flex items-center text-2xl font-extrabold tracking-tight text-stone-800">
