@@ -965,9 +965,9 @@ function App() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-clip bg-[#fffaf5] text-stone-800 transition-colors duration-300 dark:bg-[#0f1326] dark:text-[#faf3eb]">
+    <div className="relative min-h-screen w-full overflow-x-clip bg-[#faf3e6] text-stone-800 transition-colors duration-300 dark:bg-[#0f1326] dark:text-[#faf3eb]">
       <style>{`
-        html, body, #root { max-width: 100%; overflow-x: clip; scroll-behavior: smooth; background-color: #fffaf5; transition: background-color .4s ease, color .35s ease; }
+        html, body, #root { max-width: 100%; overflow-x: clip; scroll-behavior: smooth; background-color: #faf3e6; transition: background-color .4s ease, color .35s ease; }
         html.dark, html.dark body, html.dark #root { background-color: #0f1326; }
         img { max-width: 100%; } button, a { -webkit-tap-highlight-color: transparent; }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
@@ -982,8 +982,8 @@ function App() {
         @keyframes softPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(194,65,12,.12); } 50% { box-shadow: 0 0 0 12px rgba(194,65,12,0); } }
         @keyframes warmGradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
         @keyframes cozyWashDrift { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(2.5vw,2vh,0) scale(1.06); } }
-        @keyframes sparkleDrift { 0%,100% { opacity: 0.28; transform: translateY(0) scale(0.85); } 50% { opacity: 0.85; transform: translateY(-10px) scale(1.18); } }
-        @keyframes nightStarTwinkle { 0%,100% { opacity: 0.28; transform: scale(0.82); } 50% { opacity: 0.98; transform: scale(1.22); } }
+        @keyframes sparkleDrift { 0%,100% { opacity: 0.3; transform: translateY(14px) scale(0.85); } 50% { opacity: 0.9; transform: translateY(-18px) scale(1.2); } }
+        @keyframes nightStarTwinkle { 0%,100% { opacity: 0.32; transform: translateY(8px) scale(0.84); } 50% { opacity: 1; transform: translateY(-10px) scale(1.24); } }
         @keyframes themeIconSpin { from { transform: rotate(-28deg) scale(0.82); } to { transform: rotate(0deg) scale(1); } }
         @keyframes dashFlow { to { stroke-dashoffset: -48; } }
         @keyframes pinBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
@@ -995,15 +995,50 @@ function App() {
         @keyframes puppyEarBob { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(7deg); } }
         @keyframes puppyShadow { 0%,100% { transform: scaleX(1); opacity: 0.85; } 50% { transform: scaleX(0.86); opacity: 0.6; } }
         @keyframes puppyPawFade { 0%,100% { opacity: 0.16; transform: scale(0.9); } 50% { opacity: 0.82; transform: scale(1.06); } }
-        @keyframes welcomeOrbFloat { 0%,100% { transform: translate3d(0,0,0) scale(1); opacity: 0.7; } 50% { transform: translate3d(10px,-16px,0) scale(1.12); opacity: 1; } }
-        @keyframes welcomeSparkle { 0%,100% { opacity: 0.22; transform: scale(0.75) rotate(0deg); } 50% { opacity: 1; transform: scale(1.22) rotate(18deg); } }
-        @keyframes welcomeGlowPulse { 0%,100% { transform: scale(0.94); opacity: 0.72; } 50% { transform: scale(1.08); opacity: 1; } }
-        .welcome-light-orb { animation: welcomeOrbFloat 7.5s ease-in-out infinite; }
-        .welcome-sparkle-star { animation: welcomeSparkle 3.6s ease-in-out infinite; }
-        .welcome-glow-ring { animation: welcomeGlowPulse 3.8s ease-in-out infinite; }
+        @keyframes windowSunShaft { 0%,100% { opacity: 0.72; transform: translate3d(-1.5%, -1%, 0) scale(1); } 50% { opacity: 0.98; transform: translate3d(1.8%, 1%, 0) scale(1.03); } }
+        @keyframes windowLampGlow { 0%,100% { opacity: 0.78; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.06); } }
+        @keyframes windowCurtainShimmerL { 0%,100% { opacity: 0.45; transform: translate3d(0, 0, 0) skewX(0deg); } 50% { opacity: 0.85; transform: translate3d(5px, -3px, 0) skewX(-2deg); } }
+        @keyframes windowCurtainShimmerR { 0%,100% { opacity: 0.4; transform: translate3d(0, 0, 0) skewX(0deg); } 50% { opacity: 0.8; transform: translate3d(-5px, -2px, 0) skewX(2deg); } }
+        @keyframes windowBirdFlight1 {
+          0% { opacity: 0; transform: translate3d(-24px, 12px, 0) scale(0.92); }
+          15% { opacity: 0.85; }
+          50% { opacity: 0.9; transform: translate3d(26px, -8px, 0) scale(1); }
+          85% { opacity: 0.75; }
+          100% { opacity: 0; transform: translate3d(72px, -22px, 0) scale(0.82); }
+        }
+        @keyframes windowBirdFlight2 {
+          0% { opacity: 0; transform: translate3d(-18px, 8px, 0) scale(0.9); }
+          18% { opacity: 0.75; }
+          55% { opacity: 0.82; transform: translate3d(22px, -6px, 0) scale(0.98); }
+          88% { opacity: 0.6; }
+          100% { opacity: 0; transform: translate3d(58px, -18px, 0) scale(0.8); }
+        }
+        @keyframes windowBirdFlight3 {
+          0% { opacity: 0; transform: translate3d(-14px, 6px, 0) scale(0.88); }
+          20% { opacity: 0.65; }
+          55% { opacity: 0.72; transform: translate3d(18px, -5px, 0) scale(0.95); }
+          88% { opacity: 0.5; }
+          100% { opacity: 0; transform: translate3d(48px, -14px, 0) scale(0.76); }
+        }
+        @keyframes windowNightTwinkle { 0%,100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.3); } }
+        @keyframes windowDustMote { 0%,100% { opacity: 0.2; transform: translate3d(-5px, 11px, 0) scale(0.82); } 50% { opacity: 0.92; transform: translate3d(7px, -13px, 0) scale(1.18); } }
+        @keyframes welcomeBtnSparkle { 0%,100% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(16deg) scale(1.16); } }
+        @keyframes welcomeBtnArrow { 0%,100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+        .welcome-display-font { font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, sans-serif; }
+        .window-sun-shaft { animation: windowSunShaft 8.5s ease-in-out infinite; }
+        .window-lamp-glow { animation: windowLampGlow 5.5s ease-in-out infinite; }
+        .window-curtain-shimmer-l { animation: windowCurtainShimmerL 7.2s ease-in-out infinite; }
+        .window-curtain-shimmer-r { animation: windowCurtainShimmerR 8s ease-in-out infinite; }
+        .window-bird-flight-1 { animation: windowBirdFlight1 13s linear -2s infinite; }
+        .window-bird-flight-2 { animation: windowBirdFlight2 15.5s linear -6.5s infinite; }
+        .window-bird-flight-3 { animation: windowBirdFlight3 17s linear -10s infinite; }
+        .window-night-twinkle { animation: windowNightTwinkle 3.8s ease-in-out infinite; }
+        .window-dust-mote { animation: windowDustMote 6.4s ease-in-out infinite; }
+        .welcome-btn-sparkle { animation: welcomeBtnSparkle 2.8s ease-in-out infinite; }
+        .welcome-explore-btn:not(:hover) .welcome-btn-arrow { animation: welcomeBtnArrow 2.4s ease-in-out infinite; }
         .welcome-enter { animation: fadeUp .65s both; }
         .welcome-enter-2 { animation: fadeUp .75s .12s both; }
-        .welcome-enter-3 { animation: fadeUp .8s .24s both; }
+        .welcome-enter-3 { animation: fadeUp .8s .22s both; }
         .puppy-walk-bob { animation: puppyWalkBob .56s ease-in-out infinite; }
         .puppy-leg-a { animation: puppyLegA .56s ease-in-out infinite; }
         .puppy-leg-b { animation: puppyLegB .56s ease-in-out infinite; }
@@ -1012,32 +1047,33 @@ function App() {
         .puppy-shadow { animation: puppyShadow .56s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
         .puppy-paw-1 { animation: puppyPawFade 1.12s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
         .puppy-paw-2 { animation: puppyPawFade 1.12s .56s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+        @keyframes cozyStarBob { 0%,100% { opacity: 0.36; transform: translate3d(0, 10px, 0) scale(0.84) rotate(0deg); } 50% { opacity: 0.96; transform: translate3d(3px, -12px, 0) scale(1.18) rotate(14deg); } }
+        @keyframes cozyLeafShadow { 0%,100% { opacity: 0.16; transform: translate3d(0, 0, 0) rotate(0deg); } 50% { opacity: 0.28; transform: translate3d(6px, 4px, 0) rotate(1.4deg); } }
+        .cozy-star-bob { animation: cozyStarBob 5.8s ease-in-out infinite; }
+        .cozy-leaf-shadow { animation: cozyLeafShadow 9s ease-in-out infinite; }
         .theme-icon-spin { animation: themeIconSpin .28s cubic-bezier(.16,1,.3,1); }
         .empty-wishlist-icon { animation: emptyHeartFloat 3s ease-in-out infinite, softPulse 3s ease-in-out infinite; }
         .empty-state-bob { animation: emptyHeartFloat 3.4s ease-in-out infinite; }
         .floating-action { animation: fadeUp .25s ease-out both; box-shadow: 0 10px 28px rgba(124,45,18,.18); }
         .hero-warm-bg {
-          background: linear-gradient(128deg, #fff5eb 0%, #ffe6d1 46%, #fff2e4 100%);
-          background-size: 165% 165%;
-          animation: warmGradientShift 16s ease-in-out infinite;
+          background: linear-gradient(128deg, rgba(250, 243, 230, 0.68) 0%, rgba(254, 246, 218, 0.54) 46%, rgba(247, 238, 219, 0.78) 100%);
           transition: background .45s ease;
         }
         html.dark .hero-warm-bg {
-          background: linear-gradient(132deg, #0d1124 0%, #1c193a 48%, #31213d 100%);
-          background-size: 165% 165%;
+          background: linear-gradient(132deg, rgba(13, 17, 36, 0.62) 0%, rgba(24, 24, 56, 0.48) 48%, rgba(15, 19, 38, 0.78) 100%);
         }
         .cozy-ambient-wash { position: absolute; border-radius: 9999px; filter: blur(78px); pointer-events: none; will-change: transform; transition: background .5s ease, opacity .5s ease; }
-        .cozy-wash-top { top: -8rem; left: -6rem; width: 28rem; height: 28rem; background: radial-gradient(circle, rgba(251, 146, 60, 0.16), rgba(254, 215, 170, 0.08) 65%, transparent 78%); animation: cozyWashDrift 18s ease-in-out infinite; }
-        .cozy-wash-mid { top: 38%; right: -8rem; width: 26rem; height: 26rem; background: radial-gradient(circle, rgba(253, 186, 116, 0.16), rgba(255, 237, 213, 0.08) 65%, transparent 78%); animation: cozyWashDrift 22s ease-in-out infinite reverse; }
-        .cozy-wash-low { bottom: -8rem; left: 20%; width: 30rem; height: 22rem; background: radial-gradient(circle, rgba(251, 146, 60, 0.12), transparent 76%); animation: cozyWashDrift 20s ease-in-out infinite; }
+        .cozy-wash-top { top: -8rem; left: -6rem; width: 28rem; height: 28rem; background: radial-gradient(circle, rgba(254, 240, 178, 0.28), rgba(245, 229, 198, 0.14) 65%, transparent 78%); animation: cozyWashDrift 18s ease-in-out infinite; }
+        .cozy-wash-mid { top: 38%; right: -8rem; width: 26rem; height: 26rem; background: radial-gradient(circle, rgba(254, 243, 199, 0.28), rgba(244, 226, 194, 0.14) 65%, transparent 78%); animation: cozyWashDrift 22s ease-in-out infinite reverse; }
+        .cozy-wash-low { bottom: -8rem; left: 20%; width: 30rem; height: 22rem; background: radial-gradient(circle, rgba(242, 224, 192, 0.28), transparent 76%); animation: cozyWashDrift 20s ease-in-out infinite; }
         html.dark .cozy-wash-top { background: radial-gradient(circle, rgba(139, 92, 246, 0.18), rgba(245, 158, 11, 0.08) 65%, transparent 78%); }
         html.dark .cozy-wash-mid { background: radial-gradient(circle, rgba(244, 143, 108, 0.14), rgba(109, 40, 217, 0.1) 65%, transparent 78%); }
         html.dark .cozy-wash-low { background: radial-gradient(circle, rgba(251, 191, 119, 0.11), transparent 76%); }
         .cozy-float-sparkle {
           position: absolute;
           border-radius: 9999px;
-          background: radial-gradient(circle, #fb923c 0%, #fed7aa 65%, transparent 100%);
-          box-shadow: 0 0 10px 2px rgba(251, 146, 60, 0.35);
+          background: radial-gradient(circle, #fef08a 0%, #fde68a 65%, transparent 100%);
+          box-shadow: 0 0 10px 2px rgba(243, 208, 120, 0.42);
           animation: sparkleDrift 5.8s ease-in-out infinite;
         }
         .night-twinkle-star {
@@ -1070,7 +1106,6 @@ function App() {
         @media (max-width: 767px) {
           .hero-photo { animation: none !important; border-radius: 24px; }
           .hero-photo img { height: 210px !important; object-position: center 54%; }
-          .hero-mountains { height: 5.5rem !important; opacity: 0.96; }
           .hero-copy h1 { max-width: 12ch; font-size: clamp(2rem, 8vw, 2.45rem); line-height: 1.08; }
           .hero-copy p { font-size: 15px; line-height: 1.6; }
         }
@@ -1123,8 +1158,8 @@ function App() {
         }
         @media (prefers-reduced-motion: reduce) {
           *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
-          .cloud, .cozy-float-sparkle, .hero-dotted-path, .hero-pin-ring { display:none !important; }
-          .welcome-light-orb, .welcome-sparkle-star, .welcome-glow-ring, .puppy-walk-bob, .puppy-leg-a, .puppy-leg-b, .puppy-tail-wag, .puppy-ear-bob, .puppy-shadow, .puppy-paw-1, .puppy-paw-2 { animation: none !important; }
+          .cloud, .cozy-float-sparkle, .hero-dotted-path, .hero-pin-ring, .window-dust-mote, .window-bird-flight-1, .window-bird-flight-2, .window-bird-flight-3, .cozy-leaf-shadow { display:none !important; }
+          .cozy-star-bob, .window-sun-shaft, .window-lamp-glow, .window-curtain-shimmer-l, .window-curtain-shimmer-r, .window-night-twinkle, .welcome-btn-sparkle, .welcome-btn-arrow, .puppy-walk-bob, .puppy-leg-a, .puppy-leg-b, .puppy-tail-wag, .puppy-ear-bob, .puppy-shadow, .puppy-paw-1, .puppy-paw-2 { animation: none !important; }
           [data-reveal] { opacity:1; transform:none; }
         }
       `}</style>
@@ -1409,76 +1444,100 @@ function App() {
 
       <main id="home" className="relative z-10">
         <section className="hero-section hero-warm-bg relative overflow-hidden pb-10 sm:pb-14">
-          {/* Gentle Floating Clouds */}
-          <div className="cloud hidden sm:block" aria-hidden="true" style={{ top: "14%", left: "-12%", opacity: 0.72 }} />
-          <div className="cloud hidden md:block" aria-hidden="true" style={{ top: "28%", left: "-32%", animationDelay: "-19s", transform: "scale(0.75)", opacity: 0.56 }} />
+          {/* Seamless Cozy Bedroom-Window Background Atmosphere (Replaces Mountain Illustration) */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden [mask-image:linear-gradient(to_bottom,black_62%,transparent_100%)]">
+            {/* Full-bleed cozy wooden window & sheer curtain backdrop */}
+            <img
+              src="/assets/aistudio/5e4d882ef07de1454d128742cf6224b4_71632fbf.jpg"
+              alt=""
+              referrerPolicy="no-referrer"
+              className={`absolute inset-0 h-full w-full object-cover object-[center_28%] brightness-[1.1] contrast-[0.94] saturate-[0.86] transition-all duration-1000 ease-in-out ${
+                theme === "night" ? "opacity-0" : "opacity-[0.38]"
+              }`}
+            />
+            <img
+              src="/assets/aistudio/5e4d882ef07de1454d128742cf6224b4_71632fbf.jpg"
+              alt=""
+              referrerPolicy="no-referrer"
+              className={`absolute inset-0 h-full w-full object-cover object-[center_28%] brightness-[0.36] contrast-[1.18] saturate-[0.65] sepia-[0.2] hue-rotate-[188deg] transition-all duration-1000 ease-in-out ${
+                theme === "night" ? "opacity-[0.44]" : "opacity-0"
+              }`}
+            />
 
-          {/* Night mode crescent moon accent */}
-          {theme === "night" && (
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute right-[8%] top-8 hidden h-12 w-12 opacity-85 sm:block"
-              viewBox="0 0 48 48"
-              fill="none"
+            {/* Soft edge-free creamy ivory (Day) / midnight-blue (Night) readability veil */}
+            <div
+              className={`absolute inset-0 transition-opacity duration-700 ${
+                theme === "night" ? "opacity-0" : "opacity-100"
+              }`}
+              style={{
+                background:
+                  "linear-gradient(96deg, rgba(250, 243, 230, 0.9) 0%, rgba(248, 239, 221, 0.72) 48%, rgba(254, 247, 222, 0.42) 100%)",
+              }}
+            />
+            <div
+              className={`absolute inset-0 transition-opacity duration-700 ${
+                theme === "night" ? "opacity-100" : "opacity-0"
+              }`}
+              style={{
+                background:
+                  "linear-gradient(96deg, rgba(13, 17, 36, 0.86) 0%, rgba(16, 23, 52, 0.7) 52%, rgba(23, 37, 84, 0.44) 100%)",
+              }}
+            />
+
+            {/* Light Mode: Warm Buttery Morning Sunlight Rays, Cozy Beige Leafy Shadows & Softly Moving Birds Outside */}
+            <div
+              className={`absolute inset-0 transition-opacity duration-700 ${
+                theme === "night" ? "opacity-0" : "opacity-100"
+              }`}
             >
-              <path
-                d="M31.5 34.5C22.9 34.5 16 27.6 16 19C16 14.3 18.1 10.1 21.4 7.3C14 8.6 8.5 15 8.5 22.8C8.5 31.5 15.5 38.5 24.2 38.5C29.9 38.5 34.9 35.5 37.7 30.9C35.8 33.2 33.8 34.5 31.5 34.5Z"
-                fill="#fde68a"
-                opacity="0.9"
+              <div
+                className="window-sun-shaft absolute -inset-4"
+                style={{
+                  background:
+                    "linear-gradient(125deg, transparent 22%, rgba(255, 251, 224, 0.48) 44%, rgba(254, 236, 168, 0.26) 58%, transparent 76%)",
+                }}
               />
-            </svg>
-          )}
+              {/* Soft leafy shadow silhouettes dancing lightly on the warm beige wall */}
+              <svg
+                viewBox="0 0 220 200"
+                className="cozy-leaf-shadow absolute -left-4 bottom-0 h-44 w-48 text-[#b39874]/22 blur-[1px] sm:h-56 sm:w-60"
+                fill="currentColor"
+              >
+                <path d="M24 196 C38 148, 62 110, 102 74 C96 108, 82 146, 48 196Z" />
+                <path d="M56 196 C78 154, 114 126, 158 106 C142 138, 118 168, 76 196Z" />
+                <path d="M8 172 C24 126, 46 86, 68 42 C72 82, 62 126, 28 172Z" />
+              </svg>
+              {/* Tiny birds softly flying outside in the sunlit sky */}
+              <div className="window-bird-flight-1 absolute left-[52%] top-[14%] hidden sm:block">
+                <svg width="16" height="8" viewBox="0 0 24 10" fill="none" className="opacity-65">
+                  <path d="M2 7 Q7 1 12 6 Q17 1 22 7" stroke="#8b765c" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              </div>
+              <div className="window-bird-flight-2 absolute left-[56%] top-[20%] hidden sm:block">
+                <svg width="12" height="7" viewBox="0 0 24 10" fill="none" className="opacity-55">
+                  <path d="M2 7 Q7 1.5 12 6 Q17 1.5 22 7" stroke="#8b765c" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+              </div>
+            </div>
 
-          {/* Himachal-inspired Dhauladhar mountains */}
-          <svg
-            aria-hidden="true"
-            className="hero-mountains pointer-events-none absolute bottom-0 left-0 h-32 w-full sm:h-40 md:h-44"
-            viewBox="0 0 1440 190"
-            preserveAspectRatio="none"
-          >
-            <path
-              d="M0 132 L145 48 L235 96 L360 16 L498 112 L625 46 L768 128 L912 30 L1060 112 L1194 42 L1328 106 L1440 58 L1440 190 L0 190Z"
-              fill={theme === "night" ? "#262348" : "#f3c5a8"}
-              opacity={theme === "night" ? "0.86" : "0.72"}
-            />
-            <path
-              d="M312 42 L360 16 L406 49 L380 42 L360 27 L340 48Z M862 56 L912 30 L962 63 L932 52 L912 41 L892 59Z M1156 60 L1194 42 L1230 67 L1206 59 L1194 50 L1180 65Z"
-              fill={theme === "night" ? "#5a4d7d" : "#fffaf5"}
-              opacity="0.9"
-            />
-            <path
-              d="M0 150 Q220 108 430 148 T850 146 T1265 142 T1440 136 L1440 190 L0 190Z"
-              fill={theme === "night" ? "#0f1326" : "#fffaf5"}
-            />
-          </svg>
-
-          {/* Subtle dotted route -> location pin illustration */}
-          <svg
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-4 right-6 hidden h-24 w-64 md:block lg:right-14"
-            viewBox="0 0 260 96"
-            fill="none"
-          >
-            <circle cx="38" cy="68" r="5.5" fill={theme === "night" ? "#fbbf77" : "#ea580c"} opacity="0.88" />
-            <circle cx="38" cy="68" r="11" stroke={theme === "night" ? "#fbbf77" : "#ea580c"} strokeOpacity="0.28" strokeWidth="1.5" />
-            <path
-              d="M52 68 C 94 42, 134 78, 198 46"
-              stroke={theme === "night" ? "#fbbf77" : "#c2410c"}
-              strokeOpacity="0.52"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeDasharray="5 7"
-              className="hero-dotted-path"
-            />
-            <circle cx="212" cy="46" r="10" fill={theme === "night" ? "#fbbf77" : "#fb923c"} fillOpacity="0.24" className="hero-pin-ring" />
-            <g className="hero-pin-bob" transform="translate(198, 12)">
-              <path
-                d="M14 2C7.925 2 3 6.925 3 13C3 21.25 14 33 14 33C14 33 25 21.25 25 13C25 6.925 20.075 2 14 2Z"
-                fill={theme === "night" ? "#ea743d" : "#c2410c"}
+            {/* Night Mode: Deep Blue Sky, Twinkling Stars, Glowing Moon & Warm Indoor Lamp Glow */}
+            <div
+              className={`absolute inset-0 transition-opacity duration-700 ${
+                theme === "night" ? "opacity-100" : "opacity-0"
+              }`}
+            >
+              <div
+                className="window-lamp-glow absolute -bottom-10 right-[6%] h-64 w-64 rounded-full blur-2xl"
+                style={{
+                  background:
+                    "radial-gradient(circle, rgba(251, 191, 36, 0.24) 0%, rgba(234, 88, 12, 0.1) 48%, transparent 74%)",
+                }}
               />
-              <circle cx="14" cy="13" r="4.5" fill={theme === "night" ? "#0f1326" : "#fffaf5"} />
-            </g>
-          </svg>
+              <span className="window-night-twinkle absolute left-[46%] top-[16%] h-1 w-1 rounded-full bg-[#fffbeb] shadow-[0_0_8px_2px_rgba(254,243,199,0.7)]" />
+              <span className="window-night-twinkle absolute left-[58%] top-[22%] h-1.5 w-1.5 rounded-full bg-[#fffbeb] shadow-[0_0_8px_2px_rgba(254,243,199,0.7)]" style={{ animationDelay: "1.1s" }} />
+              <span className="window-night-twinkle absolute left-[68%] top-[13%] h-1 w-1 rounded-full bg-[#fffbeb] shadow-[0_0_8px_2px_rgba(254,243,199,0.7)]" style={{ animationDelay: "2.1s" }} />
+            </div>
+          </div>
 
           <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-5 py-8 sm:gap-8 sm:px-5 sm:py-14 md:grid-cols-2 md:py-24">
             <div className="hero-copy">
@@ -1504,11 +1563,38 @@ function App() {
               </a>
             </div>
 
-            <div className="overflow-hidden rounded-3xl hero-photo shadow-md md:rounded-4xl dark:ring-1 dark:ring-[#4a3e72]/60 dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+            <div className="relative overflow-hidden rounded-3xl hero-photo bg-[#efe2cc] shadow-md md:rounded-4xl dark:bg-[#0d1226] dark:ring-1 dark:ring-[#4a3e72]/60 dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
               <img
-                src="https://i.pinimg.com/736x/69/a5/c1/69a5c13b63e30f29c9e470cde3162256.jpg?auto=format&fit=crop&w=1200&q=85"
-                alt="Comfortable room interior"
-                className="h-64 w-full rounded-3xl object-cover sm:h-80 md:h-[26rem]"
+                src="/assets/aistudio/home_3c97d003.jpg"
+                alt="Sunlit cozy bedroom with warm golden sunlight, indoor plants, and serene window view"
+                referrerPolicy="no-referrer"
+                className={`h-64 w-full rounded-3xl object-cover object-center transition-all duration-700 sm:h-80 md:h-[26rem] ${
+                  theme === "night"
+                    ? "brightness-[0.62] contrast-[1.15] saturate-[0.72] hue-rotate-[190deg]"
+                    : "brightness-[1.08] contrast-[0.94] saturate-[0.84]"
+                }`}
+              />
+              {/* Soft creamy golden morning glaze over the home photo in Light Mode */}
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 rounded-3xl transition-opacity duration-700 ${
+                  theme === "night" ? "opacity-0" : "opacity-100"
+                }`}
+                style={{
+                  background:
+                    "radial-gradient(circle at 20% 42%, rgba(255, 250, 224, 0.24), transparent 58%), linear-gradient(125deg, rgba(254, 243, 199, 0.16) 0%, rgba(247, 236, 214, 0.1) 100%)",
+                }}
+              />
+              {/* Subtle twilight moon-lamp shimmer over the home photo in Night Mode */}
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 rounded-3xl transition-opacity duration-700 ${
+                  theme === "night" ? "opacity-100" : "opacity-0"
+                }`}
+                style={{
+                  background:
+                    "radial-gradient(circle at 22% 38%, rgba(96, 165, 250, 0.2), transparent 52%), radial-gradient(circle at 68% 72%, rgba(251, 191, 36, 0.16), transparent 55%)",
+                }}
               />
             </div>
           </div>
