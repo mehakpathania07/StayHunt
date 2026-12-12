@@ -37,6 +37,8 @@ import { auth, db } from "./firebase";
 import InteractiveBackdrop from "./components/InteractiveBackdrop";
 import PuppyLoader from "./components/PuppyLoader";
 import ThemeToggle from "./components/ThemeToggle";
+import WelcomeIntro from "./components/WelcomeIntro";
+import AuthScreen from "./components/AuthScreen";
 import confetti from "canvas-confetti";
 import {
   addDoc,
@@ -105,6 +107,7 @@ function App() {
       return "light";
     }
   });
+  const [showWelcomeIntro, setShowWelcomeIntro] = useState(true);
   const [authReady, setAuthReady] = useState(!auth);
   const [stays, setStays] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -136,7 +139,6 @@ function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [requestView, setRequestView] = useState("active");
-  const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState("");
@@ -211,7 +213,7 @@ function App() {
     }, { threshold: 0.12 });
     nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
-  }, [stays.length, showWishlist, loading]);
+  }, [stays.length, showWishlist, loading, showWelcomeIntro, authReady, currentUser]);
 
   useEffect(() => () => {
     window.clearTimeout(toastTimerRef.current);
@@ -405,7 +407,8 @@ function App() {
         await signInWithEmailAndPassword(auth, email, password);
         setAuthMessage("You are logged in!");
       }
-      setShowAuth(false);
+      setShowWelcomeIntro(false);
+      window.scrollTo({ top: 0, behavior: "auto" });
     } catch (err) {
       console.error("Authentication error:", err);
       const messages = {
@@ -428,19 +431,33 @@ function App() {
       if (auth) await signOut(auth);
       setCurrentUser(null);
       setShowProfile(false);
-      setShowAuth(true);
+      setShowProviderDashboard(false);
+      setShowAdminDashboard(false);
+      setShowMyRequests(false);
+      setShowWishlist(false);
+      setShowWelcomeIntro(false);
       setAuthMode("login");
+      setAuthError("");
+      setAuthMessage("");
+      window.scrollTo({ top: 0, behavior: "auto" });
     } catch (err) {
       console.error("Logout error:", err);
       setAuthError("Could not log out. Please try again.");
     }
   }
 
+  function handleExploreStayHunt() {
+    setAuthError("");
+    setAuthMessage("");
+    setShowWelcomeIntro(false);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
   function openAuth(mode = "login") {
     setAuthMode(mode);
     setAuthError("");
     setAuthMessage("");
-    setShowAuth(true);
+    setShowWelcomeIntro(false);
   }
 
   async function loadListings() {
@@ -949,20 +966,6 @@ function App() {
 
   return (
     <div className="relative min-h-screen w-full overflow-x-clip bg-[#fffaf5] text-stone-800 transition-colors duration-300 dark:bg-[#0f1326] dark:text-[#faf3eb]">
-      <InteractiveBackdrop theme={theme} />
-      {!authReady && (
-        <div
-          className="fixed inset-0 z-200 flex min-h-[100svh] items-center justify-center bg-[#fff5eb]/95 px-5 backdrop-blur-sm transition-colors duration-300 dark:bg-[#0f1326]/95"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Loading StayHunt"
-        >
-          <PuppyLoader
-            message="Just a paw-se while we find your stay!"
-            subMessage="Getting StayHunt ready for you..."
-          />
-        </div>
-      )}
       <style>{`
         html, body, #root { max-width: 100%; overflow-x: clip; scroll-behavior: smooth; background-color: #fffaf5; transition: background-color .4s ease, color .35s ease; }
         html.dark, html.dark body, html.dark #root { background-color: #0f1326; }
@@ -992,6 +995,15 @@ function App() {
         @keyframes puppyEarBob { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(7deg); } }
         @keyframes puppyShadow { 0%,100% { transform: scaleX(1); opacity: 0.85; } 50% { transform: scaleX(0.86); opacity: 0.6; } }
         @keyframes puppyPawFade { 0%,100% { opacity: 0.16; transform: scale(0.9); } 50% { opacity: 0.82; transform: scale(1.06); } }
+        @keyframes welcomeOrbFloat { 0%,100% { transform: translate3d(0,0,0) scale(1); opacity: 0.7; } 50% { transform: translate3d(10px,-16px,0) scale(1.12); opacity: 1; } }
+        @keyframes welcomeSparkle { 0%,100% { opacity: 0.22; transform: scale(0.75) rotate(0deg); } 50% { opacity: 1; transform: scale(1.22) rotate(18deg); } }
+        @keyframes welcomeGlowPulse { 0%,100% { transform: scale(0.94); opacity: 0.72; } 50% { transform: scale(1.08); opacity: 1; } }
+        .welcome-light-orb { animation: welcomeOrbFloat 7.5s ease-in-out infinite; }
+        .welcome-sparkle-star { animation: welcomeSparkle 3.6s ease-in-out infinite; }
+        .welcome-glow-ring { animation: welcomeGlowPulse 3.8s ease-in-out infinite; }
+        .welcome-enter { animation: fadeUp .65s both; }
+        .welcome-enter-2 { animation: fadeUp .75s .12s both; }
+        .welcome-enter-3 { animation: fadeUp .8s .24s both; }
         .puppy-walk-bob { animation: puppyWalkBob .56s ease-in-out infinite; }
         .puppy-leg-a { animation: puppyLegA .56s ease-in-out infinite; }
         .puppy-leg-b { animation: puppyLegB .56s ease-in-out infinite; }
@@ -1112,10 +1124,57 @@ function App() {
         @media (prefers-reduced-motion: reduce) {
           *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
           .cloud, .cozy-float-sparkle, .hero-dotted-path, .hero-pin-ring { display:none !important; }
-          .puppy-walk-bob, .puppy-leg-a, .puppy-leg-b, .puppy-tail-wag, .puppy-ear-bob, .puppy-shadow, .puppy-paw-1, .puppy-paw-2 { animation: none !important; }
+          .welcome-light-orb, .welcome-sparkle-star, .welcome-glow-ring, .puppy-walk-bob, .puppy-leg-a, .puppy-leg-b, .puppy-tail-wag, .puppy-ear-bob, .puppy-shadow, .puppy-paw-1, .puppy-paw-2 { animation: none !important; }
           [data-reveal] { opacity:1; transform:none; }
         }
       `}</style>
+      {showWelcomeIntro ? (
+        <WelcomeIntro
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onExplore={handleExploreStayHunt}
+        />
+      ) : !authReady ? (
+        <>
+          <InteractiveBackdrop theme={theme} />
+          <div
+            className="relative z-10 flex min-h-[100svh] items-center justify-center px-5"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Loading StayHunt"
+          >
+            <PuppyLoader
+              message="Just a paw-se while we find your stay!"
+              subMessage="Checking your StayHunt session..."
+            />
+          </div>
+        </>
+      ) : !currentUser ? (
+        <>
+          <InteractiveBackdrop theme={theme} />
+          <AuthScreen
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onBackToWelcome={() => {
+              setShowWelcomeIntro(true);
+              window.scrollTo({ top: 0, behavior: "auto" });
+            }}
+            authMode={authMode}
+            setAuthMode={setAuthMode}
+            signupRole={signupRole}
+            setSignupRole={setSignupRole}
+            authError={authError}
+            setAuthError={setAuthError}
+            authMessage={authMessage}
+            setAuthMessage={setAuthMessage}
+            authLoading={authLoading}
+            onSubmit={handleEmailAuth}
+            hasFirebase={Boolean(auth && db)}
+          />
+        </>
+      ) : (
+        <>
+      <InteractiveBackdrop theme={theme} />
       <header className="sticky top-0 z-30 border-b border-orange-100 bg-white/95 backdrop-blur transition-colors duration-300 dark:border-[#2e294e] dark:bg-[#141830]/92">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-5 sm:py-4">
           <a href="#home" onClick={() => setMobileMenuOpen(false)} className="shrink-0 whitespace-nowrap text-[1.65rem] font-extrabold tracking-tight transition hover:opacity-90 sm:text-2xl dark:text-[#faf3eb]">
@@ -1129,7 +1188,7 @@ function App() {
             {currentUser && accountRole === "provider" && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowProviderDashboard(true); setShowWishlist(false); setShowAdminDashboard(false); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]"><Building2 size={15} className="mr-1 inline" /> Provider Dashboard</button>}
             {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setShowWishlist(false); setShowProviderDashboard(false); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_4px_16px_rgba(245,158,11,0.25)]"><span className="mr-1">✿</span> Admin Dashboard</button>}
             {currentUser && !isAdmin && !adminChecking && <button type="button" onClick={() => setShowMyRequests(true)} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">My Requests{studentRequests.filter((item) => item.status === "Pending").length > 0 ? ` (${studentRequests.filter((item) => item.status === "Pending").length})` : ""}</button>}
-            {currentUser ? <div className="relative"><button type="button" onClick={() => setShowProfile((open) => !open)} aria-label="Open profile menu" aria-expanded={showProfile} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 bg-white text-stone-700 transition hover:border-orange-500 hover:bg-orange-50 dark:border-[#3e3766] dark:bg-[#1e2240] dark:text-[#faf3eb] dark:hover:border-[#fbbf77] dark:hover:bg-[#272b52]"><UserRound size={20} /></button>{showProfile && <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-orange-100 bg-white p-4 shadow-xl dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#faf3eb]"><p className="font-bold">My Profile</p><p className="mt-1 break-all text-sm text-slate-500 dark:text-[#a69ec0]">{currentUser.displayName || currentUser.email || "Signed in"}</p><div className="my-3 border-t border-slate-100 dark:border-[#2e294e]" /><button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 dark:text-rose-300 dark:hover:bg-rose-950/50"><LogOut size={17} /> Logout</button></div>}</div> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setAuthError(""); setShowAuth(true); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-orange-200 px-3 py-2.5 text-sm font-semibold text-orange-800 hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">Join as Provider</button><button type="button" onClick={() => openAuth("login")} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_4px_16px_rgba(245,158,11,0.25)]">Login</button></>}
+            {currentUser ? <div className="relative"><button type="button" onClick={() => setShowProfile((open) => !open)} aria-label="Open profile menu" aria-expanded={showProfile} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 bg-white text-stone-700 transition hover:border-orange-500 hover:bg-orange-50 dark:border-[#3e3766] dark:bg-[#1e2240] dark:text-[#faf3eb] dark:hover:border-[#fbbf77] dark:hover:bg-[#272b52]"><UserRound size={20} /></button>{showProfile && <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-orange-100 bg-white p-4 shadow-xl dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#faf3eb]"><p className="font-bold">My Profile</p><p className="mt-1 break-all text-sm text-slate-500 dark:text-[#a69ec0]">{currentUser.displayName || currentUser.email || "Signed in"}</p><div className="my-3 border-t border-slate-100 dark:border-[#2e294e]" /><button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 dark:text-rose-300 dark:hover:bg-rose-950/50"><LogOut size={17} /> Logout</button></div>}</div> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setAuthError(""); setShowWelcomeIntro(false); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-orange-200 px-3 py-2.5 text-sm font-semibold text-orange-800 hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">Join as Provider</button><button type="button" onClick={() => openAuth("login")} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_4px_16px_rgba(245,158,11,0.25)]">Login</button></>}
           </nav>
           <div className="flex items-center gap-2 md:hidden">
             <ThemeToggle theme={theme} onToggle={toggleTheme} />
@@ -1143,7 +1202,7 @@ function App() {
           {currentUser && accountRole === "provider" && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowProviderDashboard(true); setShowAdminDashboard(false); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900 dark:border-[#3e3766] dark:text-[#f6d9b8]">Provider Dashboard</button>}
           {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setMobileMenuOpen(false); setShowProviderDashboard(false); }} className="rounded-2xl bg-orange-700 px-3 py-3 text-sm font-semibold text-white dark:bg-[#d9622b]">✿ Admin Dashboard</button>}
           {currentUser && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowMyRequests(true); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900 dark:border-[#3e3766] dark:text-[#f6d9b8]">My Requests</button>}
-          {currentUser ? <button type="button" onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl border border-rose-200 px-3 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/60 dark:text-rose-300"><LogOut size={17} /> Logout</button> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setShowAuth(true); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900 dark:border-[#3e3766] dark:text-[#f6d9b8]">Join as Provider</button><button type="button" onClick={() => { openAuth("login"); setMobileMenuOpen(false); }} className="rounded-2xl bg-orange-700 px-3 py-3 text-sm font-semibold text-white dark:bg-[#d9622b]">Login</button></>}
+          {currentUser ? <button type="button" onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl border border-rose-200 px-3 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/60 dark:text-rose-300"><LogOut size={17} /> Logout</button> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setShowWelcomeIntro(false); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900 dark:border-[#3e3766] dark:text-[#f6d9b8]">Join as Provider</button><button type="button" onClick={() => { openAuth("login"); setMobileMenuOpen(false); }} className="rounded-2xl bg-orange-700 px-3 py-3 text-sm font-semibold text-white dark:bg-[#d9622b]">Login</button></>}
         </div></div>}
       </header>
 
@@ -1861,65 +1920,6 @@ function App() {
         
         </section>
 
-        {showAuth && (
-          <div
-            className={`modal-backdrop fixed inset-0 z-210 flex min-h-screen items-center justify-center overflow-y-auto bg-[#fffaf5] p-4 transition-colors duration-300 dark:bg-[#0f1326]/95 ${closingModal === "auth" ? "is-closing" : ""}`}
-            onClick={() => { if (currentUser) closeWithAnimation("auth", () => setShowAuth(false)); }}
-          >
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-label="Login or sign up"
-              className={`modal-panel my-auto max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-orange-100 bg-white p-6 shadow-[0_24px_80px_rgba(120,65,40,0.14)] transition-colors sm:p-8 dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#faf3eb] dark:shadow-[0_24px_80px_rgba(0,0,0,0.55)] ${closingModal === "auth" ? "is-closing" : ""}`}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-sm font-bold uppercase tracking-wide text-orange-700 dark:text-[#fbbf77]">Welcome to StayHunt</p>
-                  <h2 className="mt-1 text-2xl font-extrabold">
-                    {authMode === "signup" ? "Create your account" : "Welcome back"}
-                  </h2>
-                  <p className="mt-2 text-sm text-slate-500 dark:text-[#a69ec0]">
-                    {authMode === "signup" ? "Sign up to get started." : "Log in to your StayHunt account."}
-                  </p>
-                </div>
-                {currentUser && <button type="button" onClick={() => closeWithAnimation("auth", () => setShowAuth(false))} aria-label="Close login" className="rounded-full p-2 hover:bg-orange-50 dark:hover:bg-[#272b52]">
-                  <X size={20} />
-                </button>}
-              </div>
-
-              <div className="mt-5 grid grid-cols-2 rounded-xl bg-orange-50 p-1 text-sm font-semibold dark:bg-[#13172e]">
-                <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthMessage(""); }} className={`rounded-lg px-2 py-2 transition-colors ${authMode === "login" ? "bg-white text-orange-800 shadow-sm dark:bg-[#2a2e56] dark:text-[#fbbf77]" : "text-stone-600 dark:text-[#cfc7de]"}`}>Login</button>
-                <button type="button" onClick={() => { setAuthMode("signup"); setAuthError(""); setAuthMessage(""); }} className={`rounded-lg px-2 py-2 transition-colors ${authMode === "signup" ? "bg-white text-orange-800 shadow-sm dark:bg-[#2a2e56] dark:text-[#fbbf77]" : "text-stone-600 dark:text-[#cfc7de]"}`}>Sign up</button>
-              </div>
-
-              {authError && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-rose-950/60 dark:text-rose-200">{authError}</p>}
-              {authMessage && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200">{authMessage}</p>}
-
-              {(authMode === "login" || authMode === "signup") && (
-                <form className="mt-5 space-y-4" onSubmit={handleEmailAuth}>
-                  <label className="block text-sm font-semibold">Email address
-                    <input required name="email" type="email" autoComplete="email" placeholder="you@example.com" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal outline-none focus:border-orange-600 dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb] dark:focus:border-[#fbbf77]" />
-                  </label>
-                  {authMode === "signup" && <label className="block text-sm font-semibold">I want to join as
-                    <select name="accountRole" value={signupRole} onChange={(event) => setSignupRole(event.target.value)} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-3 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]">
-                      <option value="student">Student – Find accommodation</option>
-                      <option value="provider">Accommodation provider – List my property</option>
-                    </select>
-                  </label>}
-                  <label className="block text-sm font-semibold">Password
-                    <input required name="password" type="password" minLength={6} autoComplete={authMode === "signup" ? "new-password" : "current-password"} placeholder="At least 6 characters" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal outline-none focus:border-orange-600 dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb] dark:focus:border-[#fbbf77]" />
-                  </label>
-                  <button disabled={authLoading} type="submit" className="w-full rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white transition hover:bg-orange-800 disabled:opacity-60 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]">
-                    {authLoading ? "Please wait..." : authMode === "signup" ? "Create account" : "Login"}
-                  </button>
-                </form>
-              )}
-
-            </section>
-          </div>
-        )}
-
         {selectedStay && (() => {
           const { furnitureItems, facilityItems } = splitFurnishingAndFacilities(selectedStay);
           const photos = (Array.isArray(selectedStay.images) ? selectedStay.images : []).filter(Boolean);
@@ -2186,6 +2186,8 @@ function App() {
         {showBackToTop && <button type="button" onClick={scrollToTop} aria-label="Back to top" title="Back to top" className="floating-action inline-flex h-11 w-11 items-center justify-center rounded-full border border-orange-100 bg-white text-orange-800 transition hover:-translate-y-1 hover:bg-orange-50 dark:border-[#3e3766] dark:bg-[#191d36] dark:text-[#fbbf77] dark:hover:bg-[#262b4f]"><ArrowUp size={19} /></button>}
       </div>
       {toastMessage && <div role="status" className="fixed bottom-5 left-1/2 z-100 -translate-x-1/2 rounded-full bg-stone-900 px-5 py-3 text-sm font-semibold text-white shadow-xl dark:border dark:border-[#443c70] dark:bg-[#222546] dark:text-[#faf3eb]">{toastMessage}</div>}
+        </>
+      )}
     </div>
   );
 }
