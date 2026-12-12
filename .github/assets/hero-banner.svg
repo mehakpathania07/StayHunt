@@ -1,0 +1,221 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="100%" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#110c0a"/>
+      <stop offset="55%" stop-color="#1a120e"/>
+      <stop offset="100%" stop-color="#120d0b"/>
+    </linearGradient>
+
+    <radialGradient id="glow1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#c9471d" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#c9471d" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glow2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fb923c" stop-opacity="0.32"/>
+      <stop offset="60%" stop-color="#ea580c" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#ea580c" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="textShimmer" x1="-100%" y1="0%" x2="200%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="38%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color="#fdba74"/>
+      <stop offset="62%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+      <animate attributeName="x1" values="-100%;100%" dur="4.5s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="0%;200%" dur="4.5s" repeatCount="indefinite"/>
+    </linearGradient>
+
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+
+    <linearGradient id="cardBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#fb923c" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+
+    <linearGradient id="photoMock" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#431407"/>
+      <stop offset="50%" stop-color="#9a3412"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+
+    <linearGradient id="sweepGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+
+    <pattern id="gridPattern" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#ffffff" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+
+    <clipPath id="frameClip">
+      <rect x="0" y="0" width="1200" height="440" rx="28"/>
+    </clipPath>
+
+    <clipPath id="photoClip">
+      <rect x="718" y="80" width="384" height="148" rx="16"/>
+    </clipPath>
+
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <style>
+    .font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+    .float-slow { animation: floatSlow 6s ease-in-out infinite; }
+    .float-med { animation: floatMed 5s ease-in-out infinite; }
+    .float-pill { animation: floatPill 4.2s ease-in-out infinite; }
+    .aurora-drift { animation: auroraDrift 10s ease-in-out infinite alternate; }
+    .aurora-drift-2 { animation: auroraDrift2 12s ease-in-out infinite alternate; }
+    .pulse-dot { animation: pulseDot 2s ease-in-out infinite; }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes floatMed {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    @keyframes floatPill {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes auroraDrift {
+      0% { transform: translate(0px, 0px); }
+      100% { transform: translate(55px, -25px); }
+    }
+    @keyframes auroraDrift2 {
+      0% { transform: translate(0px, 0px); }
+      100% { transform: translate(-45px, 28px); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+  </style>
+
+  <g clip-path="url(#frameClip)">
+    <rect width="1200" height="440" fill="url(#bgGrad)"/>
+    <rect width="1200" height="440" fill="url(#gridPattern)"/>
+
+    <!-- Animated Aurora Glows -->
+    <ellipse cx="240" cy="110" rx="340" ry="240" fill="url(#glow1)" class="aurora-drift"/>
+    <ellipse cx="940" cy="310" rx="360" ry="250" fill="url(#glow2)" class="aurora-drift-2"/>
+
+    <!-- Subtle Orbital Rings -->
+    <circle cx="910" cy="220" r="245" stroke="#fb923c" stroke-opacity="0.08" stroke-width="1" stroke-dasharray="6 8"/>
+    <circle cx="910" cy="220" r="185" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+
+    <!-- Live Location Pill -->
+    <g transform="translate(64, 72)">
+      <rect width="276" height="34" rx="17" fill="#ffffff" fill-opacity="0.06" stroke="#fb923c" stroke-opacity="0.35" stroke-width="1"/>
+      <circle cx="22" cy="17" r="4.5" fill="#4ade80" class="pulse-dot"/>
+      <text x="38" y="21.5" class="font-sans" font-size="12" font-weight="700" letter-spacing="1.2" fill="#fed7aa">PALAMPUR • HIMACHAL PRADESH</text>
+    </g>
+
+    <!-- Main Shimmer Title -->
+    <text x="64" y="182" class="font-sans" font-size="76" font-weight="900" letter-spacing="-2.5" fill="url(#textShimmer)">
+      Stay<tspan fill="url(#accentGrad)">Hunt</tspan>
+    </text>
+
+    <!-- Subtitle -->
+    <text x="66" y="232" class="font-sans" font-size="22" font-weight="500" fill="#d6d3d1">
+      Find a student stay that feels like
+      <tspan fill="#fdba74" font-weight="700">home.</tspan>
+    </text>
+    <text x="66" y="264" class="font-sans" font-size="15.5" font-weight="400" fill="#a8a29e">
+      Verified PGs, hostels &amp; rooms near Palampur campuses — filter, wishlist &amp; book visits.
+    </text>
+
+    <!-- Feature Chips -->
+    <g transform="translate(64, 304)">
+      <rect x="0" y="0" width="136" height="36" rx="11" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12"/>
+      <text x="18" y="22.5" class="font-sans" font-size="13" font-weight="600" fill="#f5f5f4">🎓 Campus Filter</text>
+
+      <rect x="148" y="0" width="138" height="36" rx="11" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12"/>
+      <text x="166" y="22.5" class="font-sans" font-size="13" font-weight="600" fill="#f5f5f4">❤️ Cloud Wishlist</text>
+
+      <rect x="298" y="0" width="144" height="36" rx="11" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12"/>
+      <text x="316" y="22.5" class="font-sans" font-size="13" font-weight="600" fill="#f5f5f4">📅 Visit Booking</text>
+    </g>
+
+    <!-- Minimal Tech Indicator -->
+    <text x="66" y="384" class="font-sans" font-size="12.5" font-weight="600" letter-spacing="0.5" fill="#78716c">
+      REACT 19  •  VITE 8  •  TAILWIND CSS 4  •  FIREBASE AUTH &amp; FIRESTORE
+    </text>
+
+    <!-- Right Interactive Bento UI Mockup -->
+    <g class="float-slow" filter="url(#softShadow)">
+      <rect x="700" y="62" width="420" height="304" rx="24" fill="#1c1512" fill-opacity="0.92" stroke="url(#cardBorder)" stroke-width="1.5"/>
+
+      <!-- Clipped Photo Area with Shimmer Sweep -->
+      <g clip-path="url(#photoClip)">
+        <rect x="718" y="80" width="384" height="148" fill="url(#photoMock)"/>
+        <path d="M718 192 L788 142 L842 174 L920 118 L992 170 L1052 135 L1102 168 L1102 228 L718 228 Z" fill="#1c1512" fill-opacity="0.35"/>
+        <path d="M718 206 Q820 176 920 202 T1102 192 L1102 228 L718 228 Z" fill="#1c1512" fill-opacity="0.65"/>
+        <g transform="skewX(-18)">
+          <rect x="640" y="80" width="110" height="148" fill="url(#sweepGrad)">
+            <animate attributeName="x" values="600;1220" dur="4.2s" repeatCount="indefinite"/>
+          </rect>
+        </g>
+      </g>
+
+      <!-- Available Pill on Photo -->
+      <rect x="734" y="96" width="94" height="26" rx="13" fill="#052e16" fill-opacity="0.88" stroke="#4ade80" stroke-opacity="0.45"/>
+      <circle cx="749" cy="109" r="3.5" fill="#4ade80" class="pulse-dot"/>
+      <text x="760" y="113" class="font-sans" font-size="11" font-weight="700" fill="#bbf7d0">Available</text>
+
+      <!-- Centered Pulsing Heart Button -->
+      <rect x="1044" y="94" width="40" height="40" rx="20" fill="#1c1512" fill-opacity="0.72" stroke="#ffffff" stroke-opacity="0.18"/>
+      <g transform="translate(1064, 114)">
+        <path d="M 0 8 C -5 3 -10 -1 -10 -5.5 C -10 -8.5 -7.5 -10.5 -5 -10.5 C -3 -10.5 -1.2 -9.3 0 -7.5 C 1.2 -9.3 3 -10.5 5 -10.5 C 7.5 -10.5 10 -8.5 10 -5.5 C 10 -1 5 3 0 8 Z" fill="#f43f5e">
+          <animateTransform attributeName="transform" type="scale" values="1;1.22;1;1.14;1" dur="2.2s" repeatCount="indefinite"/>
+        </path>
+      </g>
+
+      <!-- Card Details -->
+      <text x="722" y="258" class="font-sans" font-size="20" font-weight="800" fill="#fafaf9">Pineview Student PG</text>
+      <text x="722" y="280" class="font-sans" font-size="13" font-weight="500" fill="#a8a29e">📍 Banuri, Palampur  •  Near CSK HPKV</text>
+
+      <!-- Price Badge -->
+      <rect x="974" y="242" width="126" height="34" rx="11" fill="#ea580c" fill-opacity="0.18" stroke="#fb923c" stroke-opacity="0.4"/>
+      <text x="990" y="264" class="font-sans" font-size="15" font-weight="800" fill="#fdba74">₹5,500 / mo</text>
+
+      <!-- Bottom Facility Pills -->
+      <rect x="722" y="304" width="76" height="28" rx="9" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="735" y="322" class="font-sans" font-size="11.5" font-weight="600" fill="#e7e5e4">📶 Wi-Fi</text>
+
+      <rect x="808" y="304" width="84" height="28" rx="9" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="821" y="322" class="font-sans" font-size="11.5" font-weight="600" fill="#e7e5e4">🍽️ Meals</text>
+
+      <rect x="902" y="304" width="96" height="28" rx="9" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="915" y="322" class="font-sans" font-size="11.5" font-weight="600" fill="#e7e5e4">🛏️ 2 Beds</text>
+    </g>
+
+    <!-- Floating Secondary Toast Card -->
+    <g class="float-med" filter="url(#softShadow)">
+      <rect x="636" y="326" width="234" height="68" rx="18" fill="#231915" stroke="#4ade80" stroke-opacity="0.38" stroke-width="1.2"/>
+      <circle cx="668" cy="360" r="15" fill="#14532d"/>
+      <path d="M662 360 L666.5 364.5 L675 355.5" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="694" y="355" class="font-sans" font-size="13" font-weight="700" fill="#f5f5f4">Visit Request Accepted</text>
+      <text x="694" y="373" class="font-sans" font-size="11.5" fill="#a8a29e">Admin approved • Tomorrow 11 AM</text>
+    </g>
+
+    <!-- Floating Role Pill -->
+    <g class="float-pill" filter="url(#softShadow)">
+      <rect x="938" y="34" width="206" height="38" rx="19" fill="#231915" stroke="#fb923c" stroke-opacity="0.45" stroke-width="1.2"/>
+      <text x="956" y="57.5" class="font-sans" font-size="12" font-weight="700" fill="#fdba74">⚡ Student • Provider • Admin</text>
+    </g>
+  </g>
+
+  <rect x="0.75" y="0.75" width="1198.5" height="438.5" rx="27.5" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.5"/>
+</svg>

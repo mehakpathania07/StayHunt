@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" width="100%" fill="none">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#17110e"/>
+      <stop offset="100%" stop-color="#110c0a"/>
+    </linearGradient>
+    <linearGradient id="barGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#c9471d"/>
+      <stop offset="50%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#c9471d"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    .f { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+    .pulse { animation: p 2.2s ease-in-out infinite; }
+    @keyframes p { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+  </style>
+
+  <!-- Card 1: Smart Discovery -->
+  <g transform="translate(0, 0)">
+    <rect x="1" y="1" width="382" height="218" rx="22" fill="url(#cardBg)" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.2"/>
+    <rect x="24" y="24" width="44" height="44" rx="14" fill="#ea580c" fill-opacity="0.16" stroke="#fb923c" stroke-opacity="0.35"/>
+    <text x="46" y="52" text-anchor="middle" class="f" font-size="20">🔍</text>
+    <text x="82" y="44" class="f" font-size="16" font-weight="800" fill="#fafaf9">Smart Campus Filter</text>
+    <text x="82" y="64" class="f" font-size="12.5" fill="#a8a29e">College • Area • Rent • Wi-Fi • Meals</text>
+
+    <!-- Animated Filter Track -->
+    <rect x="24" y="96" width="334" height="40" rx="12" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+    <rect x="32" y="103" width="98" height="26" rx="8" fill="#ea580c">
+      <animate attributeName="x" values="32;142;252;32" dur="6s" repeatCount="indefinite"/>
+    </rect>
+    <text x="81" y="120" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#ffffff">Girls PG</text>
+    <text x="191" y="120" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#e7e5e4">Boys PG</text>
+    <text x="301" y="120" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#e7e5e4">Private</text>
+
+    <!-- Animated Rent Bar -->
+    <text x="24" y="164" class="f" font-size="11.5" font-weight="600" fill="#a8a29e">Monthly Budget Slider</text>
+    <text x="358" y="164" text-anchor="end" class="f" font-size="11.5" font-weight="700" fill="#fdba74">≤ ₹10,000</text>
+    <rect x="24" y="176" width="334" height="7" rx="3.5" fill="#ffffff" fill-opacity="0.08"/>
+    <rect x="24" y="176" width="210" height="7" rx="3.5" fill="url(#barGlow)">
+      <animate attributeName="width" values="110;275;170;110" dur="5.5s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+
+  <!-- Card 2: Cloud Wishlist & Booking -->
+  <g transform="translate(409, 0)">
+    <rect x="1" y="1" width="382" height="218" rx="22" fill="url(#cardBg)" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.2"/>
+    <rect x="24" y="24" width="44" height="44" rx="14" fill="#f43f5e" fill-opacity="0.14" stroke="#fb7185" stroke-opacity="0.35"/>
+    <text x="46" y="52" text-anchor="middle" class="f" font-size="20">⚡</text>
+    <text x="82" y="44" class="f" font-size="16" font-weight="800" fill="#fafaf9">Wishlist &amp; Instant Visits</text>
+    <text x="82" y="64" class="f" font-size="12.5" fill="#a8a29e">Real-time Firestore sync + confetti</text>
+
+    <!-- Animated Status Flow -->
+    <rect x="24" y="96" width="334" height="44" rx="12" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+    <circle cx="46" cy="118" r="5" fill="#fb923c" class="pulse"/>
+    <text x="62" y="122" class="f" font-size="12.5" font-weight="600" fill="#f5f5f4">Visit request sent</text>
+    <rect x="252" y="106" width="94" height="24" rx="12" fill="#14532d" stroke="#4ade80" stroke-opacity="0.45"/>
+    <text x="299" y="122" text-anchor="middle" class="f" font-size="11" font-weight="700" fill="#86efac">✓ Accepted</text>
+
+    <!-- Floating Confetti Dots -->
+    <circle cx="48" cy="176" r="4" fill="#fb923c">
+      <animate attributeName="cy" values="184;164;184" dur="2.6s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="82" cy="170" r="3" fill="#4ade80">
+      <animate attributeName="cy" values="164;184;164" dur="3.1s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="116" cy="180" r="3.5" fill="#f43f5e">
+      <animate attributeName="cy" values="182;166;182" dur="2.3s" repeatCount="indefinite"/>
+    </circle>
+    <text x="138" y="180" class="f" font-size="12" font-weight="600" fill="#d6d3d1">Duplicate-safe booking &amp; tracking</text>
+  </g>
+
+  <!-- Card 3: Provider & Admin -->
+  <g transform="translate(818, 0)">
+    <rect x="1" y="1" width="382" height="218" rx="22" fill="url(#cardBg)" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.2"/>
+    <rect x="24" y="24" width="44" height="44" rx="14" fill="#22c55e" fill-opacity="0.14" stroke="#4ade80" stroke-opacity="0.35"/>
+    <text x="46" y="52" text-anchor="middle" class="f" font-size="20">🛡️</text>
+    <text x="82" y="44" class="f" font-size="16" font-weight="800" fill="#fafaf9">Provider &amp; Admin Hub</text>
+    <text x="82" y="64" class="f" font-size="12.5" fill="#a8a29e">Moderation queue &amp; live availability</text>
+
+    <!-- Animated Moderation Pipeline -->
+    <rect x="24" y="96" width="102" height="36" rx="10" fill="#ffffff" fill-opacity="0.06"/>
+    <text x="75" y="118" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#fdba74">Provider</text>
+
+    <path d="M134 114 L154 114" stroke="#fb923c" stroke-width="2" stroke-dasharray="4 3">
+      <animate attributeName="stroke-dashoffset" values="14;0" dur="1.2s" repeatCount="indefinite"/>
+    </path>
+
+    <rect x="162" y="96" width="90" height="36" rx="10" fill="#ffffff" fill-opacity="0.06"/>
+    <text x="207" y="118" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#e7e5e4">Pending</text>
+
+    <path d="M260 114 L280 114" stroke="#4ade80" stroke-width="2" stroke-dasharray="4 3">
+      <animate attributeName="stroke-dashoffset" values="14;0" dur="1.2s" repeatCount="indefinite"/>
+    </path>
+
+    <rect x="288" y="96" width="70" height="36" rx="10" fill="#14532d" stroke="#4ade80" stroke-opacity="0.45"/>
+    <text x="323" y="118" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#86efac">Live ✓</text>
+
+    <text x="24" y="178" class="f" font-size="12" font-weight="600" fill="#a8a29e">Role-gated CRUD • Archive &amp; triage requests</text>
+  </g>
+</svg>
