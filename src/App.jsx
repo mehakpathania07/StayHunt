@@ -27,7 +27,7 @@ import {
   
 } from "lucide-react";
 import { getFirestoreListings } from "./firestoreTest";
-import { db } from "./firebase";
+import { auth, db } from "./firebase";
 import confetti from "canvas-confetti";
 import {
   addDoc,
@@ -45,14 +45,11 @@ import {
   where,
 } from "firebase/firestore";
 import {
-  getAuth,
   onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
 } from "firebase/auth";
-
-const auth = getAuth();
 
 const institutions = [
   "All institutions",
@@ -73,7 +70,7 @@ const locations = [
 
 function App() {
   const [showWelcomeIntro, setShowWelcomeIntro] = useState(true);
-  const [authReady, setAuthReady] = useState(false);
+  const [authReady, setAuthReady] = useState(!auth);
   const [stays, setStays] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -129,6 +126,9 @@ function App() {
     meals: "", furnished: "", furnitureDetails: "", beds: "", imageUrls: "", facilities: "", availability: "Available",
   });
   useEffect(() => {
+    if (!auth) {
+      return undefined;
+    }
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
       setAuthReady(true);
@@ -180,7 +180,7 @@ function App() {
     let active = true;
 
     async function verifyAdmin() {
-      if (!currentUser) {
+      if (!currentUser || !db) {
         setIsAdmin(false);
         setAccountRole("student");
         setAdminChecking(false);
@@ -226,7 +226,7 @@ function App() {
   }, [currentUser]);
 
   useEffect(() => {
-    if (!currentUser || isAdmin || accountRole !== "provider") {
+    if (!currentUser || !db || isAdmin || accountRole !== "provider") {
     
       return undefined;
     }
@@ -241,7 +241,7 @@ function App() {
   }, [currentUser, isAdmin, accountRole]);
 
   useEffect(() => {
-    if (!currentUser || isAdmin) {
+    if (!currentUser || !db || isAdmin) {
       return undefined;
     }
 
@@ -268,7 +268,7 @@ function App() {
   }, [currentUser, isAdmin]);
 
   useEffect(() => {
-    if (!isAdmin || !showAdminDashboard) return undefined;
+    if (!isAdmin || !showAdminDashboard || !db) return undefined;
 
     const requestsQuery = query(
       collection(db, "visitRequests"),
@@ -292,7 +292,7 @@ function App() {
     let cancelled = false;
 
     async function loadUserWishlist() {
-      if (!currentUser) {
+      if (!currentUser || !db) {
         setWishlist([]);
         setWishlistReady(true);
         return;
@@ -318,6 +318,10 @@ function App() {
 
   async function handleEmailAuth(event) {
     event.preventDefault();
+    if (!auth || !db) {
+      setAuthError("Firebase is not configured. Add your VITE_FIREBASE_* keys to .env to enable sign in.");
+      return;
+    }
     setAuthError("");
     setAuthMessage("");
     setAuthLoading(true);
@@ -360,7 +364,7 @@ function App() {
 
   async function handleLogout() {
     try {
-      await signOut(auth);
+      if (auth) await signOut(auth);
       setCurrentUser(null);
       setShowProfile(false);
       setShowWelcomeIntro(false);
@@ -492,6 +496,10 @@ function App() {
       setAuthError("Please log in to use your wishlist.");
       return;
     }
+    if (!db) {
+      showToast("Firebase is not configured yet.");
+      return;
+    }
     if (!wishlistReady) {
       showToast("Your wishlist is still loading. Please try again in a moment.");
       return;
@@ -512,7 +520,7 @@ function App() {
 
   async function createProviderListing(event) {
     event.preventDefault();
-    if (!currentUser || accountRole !== "provider" || isAdmin) return;
+    if (!currentUser || !db || accountRole !== "provider" || isAdmin) return;
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") || "").trim();
     const rent = Number(form.get("rent"));
@@ -557,7 +565,7 @@ function App() {
   }
 
   async function updateProviderAvailability(listingId, availability) {
-    if (!currentUser || accountRole !== "provider") return;
+    if (!currentUser || !db || accountRole !== "provider") return;
     try {
       await updateDoc(doc(db, "listings", listingId), { availability, updatedAt: serverTimestamp() });
       setProviderMessage("Availability updated.");
@@ -568,7 +576,7 @@ function App() {
   }
 
   async function reviewProviderListing(listingId, status) {
-    if (!isAdmin) return;
+    if (!isAdmin || !db) return;
     try {
       await updateDoc(doc(db, "listings", listingId), { status, reviewedAt: serverTimestamp(), updatedAt: serverTimestamp() });
       setAdminMessage(status === "Approved" ? "Listing approved and published." : "Listing rejected.");
@@ -613,7 +621,7 @@ function App() {
 
   async function saveListing(event) {
     event.preventDefault();
-    if (!isAdmin) return;
+    if (!isAdmin || !db) return;
     setListingSaving(true);
     setAdminMessage("");
     const payload = {
@@ -656,7 +664,7 @@ function App() {
   }
 
   async function removeListing(listingId) {
-    if (!isAdmin || !window.confirm("Delete this listing permanently?")) return;
+    if (!isAdmin || !db || !window.confirm("Delete this listing permanently?")) return;
     try {
       await deleteDoc(doc(db, "listings", listingId));
       setAdminMessage("Listing deleted.");
@@ -668,7 +676,7 @@ function App() {
   }
 
   async function updateVisitRequest(requestId, status) {
-    if (!isAdmin) return;
+    if (!isAdmin || !db) return;
     try {
       await updateDoc(doc(db, "visitRequests", requestId), {
         status,
@@ -682,7 +690,7 @@ function App() {
   }
 
   async function closeStudentRequest(requestId) {
-    if (!currentUser || isAdmin) return;
+    if (!currentUser || !db || isAdmin) return;
     try {
       await updateDoc(doc(db, "visitRequests", requestId), {
         status: "Closed",
@@ -696,7 +704,7 @@ function App() {
   }
 
   async function deleteStudentRequest(requestId) {
-    if (!currentUser || isAdmin || !window.confirm("Delete this request permanently?")) return;
+    if (!currentUser || !db || isAdmin || !window.confirm("Delete this request permanently?")) return;
     try {
       await deleteDoc(doc(db, "visitRequests", requestId));
       showToast("Request deleted.");
@@ -707,7 +715,7 @@ function App() {
   }
 
   async function closeAdminRequest(requestId) {
-    if (!isAdmin) return;
+    if (!isAdmin || !db) return;
     try {
       await updateDoc(doc(db, "visitRequests", requestId), {
         status: "Closed",
@@ -721,7 +729,7 @@ function App() {
   }
 
   async function deleteAdminRequest(requestId) {
-    if (!isAdmin || !window.confirm("Permanently delete this old visit request? This cannot be undone.")) return;
+    if (!isAdmin || !db || !window.confirm("Permanently delete this old visit request? This cannot be undone.")) return;
     try {
       await deleteDoc(doc(db, "visitRequests", requestId));
       setAdminMessage("Visit request permanently deleted.");
@@ -766,10 +774,10 @@ function App() {
   async function handleBookingSubmit(event) {
     event.preventDefault();
     if (bookingSubmittingRef.current) return;
-    if (!currentUser) {
+    if (!currentUser || !db) {
       setBookingStay(null);
       openAuth("login");
-      setAuthError("Please log in before sending a visit request.");
+      setAuthError(!db ? "Firebase is not configured yet." : "Please log in before sending a visit request.");
       return;
     }
     if (!bookingStay) return;
