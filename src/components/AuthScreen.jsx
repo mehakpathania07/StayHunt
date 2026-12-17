@@ -16,6 +16,7 @@ export default function AuthScreen({
   authLoading,
   onSubmit,
   hasFirebase,
+  firebaseError,
 }) {
   return (
     <div className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-x-clip">
@@ -124,7 +125,7 @@ export default function AuthScreen({
 
             {!hasFirebase && (
               <p className="mt-4 rounded-xl bg-[#faf0dc] p-3 text-sm text-[#7f3f10] dark:bg-[#3a271d] dark:text-[#f0d9a8]">
-                Firebase is not configured yet. Add your Firebase keys to enable login.
+                {firebaseError || "Firebase is not configured yet. Add your Firebase keys to enable login."}
               </p>
             )}
             {authError && (

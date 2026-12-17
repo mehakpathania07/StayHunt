@@ -33,7 +33,7 @@ import {
   FURNITURE_SUGGESTIONS,
   splitFurnishingAndFacilities,
 } from "./data/listingsCatalog";
-import { auth, db } from "./firebase";
+import { auth, db, firebaseInitError } from "./firebase";
 import InteractiveBackdrop from "./components/InteractiveBackdrop";
 import PuppyLoader from "./components/PuppyLoader";
 import ThemeToggle from "./components/ThemeToggle";
@@ -190,10 +190,17 @@ function App() {
     if (!auth) {
       return undefined;
     }
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setCurrentUser(user);
-      setAuthReady(true);
-    });
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      (user) => {
+        setCurrentUser(user);
+        setAuthReady(true);
+      },
+      (err) => {
+        console.error("Firebase auth state listener error:", err);
+        setAuthReady(true);
+      }
+    );
     return unsubscribe;
   }, []);
 
@@ -383,7 +390,10 @@ function App() {
   async function handleEmailAuth(event) {
     event.preventDefault();
     if (!auth || !db) {
-      setAuthError("Firebase is not configured. Add your VITE_FIREBASE_* keys to .env to enable sign in.");
+      setAuthError(
+        firebaseInitError ||
+          "Firebase is not configured. Add your VITE_FIREBASE_* environment variables to enable sign in."
+      );
       return;
     }
     setAuthError("");
@@ -1205,6 +1215,7 @@ function App() {
             authLoading={authLoading}
             onSubmit={handleEmailAuth}
             hasFirebase={Boolean(auth && db)}
+            firebaseError={firebaseInitError}
           />
         </>
       ) : (
