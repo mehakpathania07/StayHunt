@@ -64,8 +64,8 @@ function InteractiveWord({ text, startIndex = 0, highlight = false, poppedIndex,
               isPopped ? "-translate-y-1" : ""
             } ${
               highlight
-                ? "text-[#b87b22] drop-shadow-[0_4px_20px_rgba(245,208,108,0.5)] hover:text-[#9c6414] dark:text-[#fde68a] dark:drop-shadow-[0_4px_22px_rgba(253,230,138,0.42)] dark:hover:text-[#fef3c7]"
-                : "text-[#443527] hover:text-[#785b3d] dark:text-[#fffaf3] dark:hover:text-[#ffedd5]"
+                ? "text-[#9e531a] drop-shadow-[0_4px_20px_rgba(230,200,138,0.48)] hover:text-[#7f3f10] dark:text-[#e6c88a] dark:drop-shadow-[0_4px_22px_rgba(230,200,138,0.38)] dark:hover:text-[#f6e4b8]"
+                : "text-[#221610] hover:text-[#4a3124] dark:text-[#faf3e8] dark:hover:text-[#f0d9a8]"
             }`}
           >
             {char}
@@ -242,8 +242,8 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
         lastY = event.clientY;
         spawnCount += 1;
 
-        const nightPalette = ["#fef3c7", "#fde68a", "#f9a8d4", "#ddd6fe"];
-        const dayPalette = ["#fffbeb", "#fef08a", "#fde68a", "#f3d89b"];
+        const nightPalette = ["#faf3e8", "#e6c88a", "#d6b26e", "#c67a4b"];
+        const dayPalette = ["#fffdf9", "#e6c88a", "#d6b26e", "#b86b43"];
         const palette = themeRef.current === "night" ? nightPalette : dayPalette;
 
         particles.push({
@@ -283,9 +283,9 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
             age: 0,
             color: spawnHeart
               ? themeRef.current === "night"
-                ? "#f9a8d4"
-                : "#fda4af"
-              : "#fef3c7",
+                ? "#e6c88a"
+                : "#c67a4b"
+              : "#f0d9a8",
           });
         }
 
@@ -339,7 +339,7 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
     <section
       aria-label="Welcome to StayHunt"
       className={`welcome-room-screen relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden transition-colors duration-1000 ease-in-out ${
-        isNight ? "bg-[#060919] text-[#faf3eb]" : "bg-[#f6ede0] text-[#443527]"
+        isNight ? "bg-[#1c120e] text-[#faf3e8]" : "bg-[#f6efe4] text-[#221610]"
       } ${cursorActive ? "md:cursor-none" : ""}`}
     >
       {/* =====================================================================
@@ -354,7 +354,7 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
               alt=""
               referrerPolicy="no-referrer"
               onError={() => setRoomImgFailed(true)}
-              className={`absolute inset-0 h-full w-full scale-110 object-cover object-[center_36%] blur-2xl brightness-[1.12] contrast-[0.92] saturate-[0.82] transition-all duration-1000 ease-in-out ${
+              className={`absolute inset-0 h-full w-full scale-110 object-cover object-[center_36%] blur-2xl brightness-[1.04] contrast-[0.98] saturate-[0.9] transition-all duration-1000 ease-in-out ${
                 isNight ? "opacity-0" : "opacity-80"
               }`}
             />
@@ -362,21 +362,21 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
               src={DAY_ROOM_PHOTO}
               alt=""
               referrerPolicy="no-referrer"
-              className={`absolute inset-0 h-full w-full scale-110 object-cover object-[center_36%] blur-2xl brightness-[0.3] contrast-[1.2] saturate-[0.6] hue-rotate-[190deg] transition-all duration-1000 ease-in-out ${
+              className={`absolute inset-0 h-full w-full scale-110 object-cover object-[center_36%] blur-2xl brightness-[0.34] contrast-[1.14] saturate-[0.7] sepia-[0.28] transition-all duration-1000 ease-in-out ${
                 isNight ? "opacity-90" : "opacity-0"
               }`}
             />
           </>
         )}
 
-        {/* Side ambient warmth/twilight wing gradients for seamless wall continuity on wide displays */}
+        {/* Side ambient warmth/espresso wing gradients for seamless wall continuity on wide displays */}
         <div
           className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
             isNight ? "opacity-100" : "opacity-0"
           }`}
           style={{
             background:
-              "radial-gradient(circle at 50% 34%, rgba(30, 58, 138, 0.22) 0%, rgba(6, 9, 25, 0.88) 78%)",
+              "radial-gradient(circle at 50% 34%, rgba(184, 107, 67, 0.14) 0%, rgba(28, 18, 14, 0.88) 78%)",
           }}
         />
         <div
@@ -385,7 +385,7 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
           }`}
           style={{
             background:
-              "radial-gradient(circle at 54% 34%, rgba(254, 245, 204, 0.48) 0%, rgba(244, 230, 206, 0.52) 62%, rgba(239, 222, 194, 0.74) 100%)",
+              "radial-gradient(circle at 54% 34%, rgba(240, 217, 168, 0.42) 0%, rgba(244, 232, 214, 0.54) 62%, rgba(232, 214, 190, 0.76) 100%)",
           }}
         />
 
@@ -397,22 +397,22 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
         >
           {!roomImgFailed ? (
             <>
-              {/* DAY SCENE PHOTOGRAPH (Bright, airy, creamy ivory & warm buttery morning sunlight) */}
+              {/* DAY SCENE PHOTOGRAPH (Golden-hour luxury espresso wood & warm cream light) */}
               <img
                 src={DAY_ROOM_PHOTO}
                 alt="Sunlit cozy wooden bedroom window with sheer flowing curtains, flowers, wooden floorboards, and bright morning sky"
                 referrerPolicy="no-referrer"
-                className={`absolute inset-0 h-full w-full object-cover object-[center_26%] brightness-[1.1] contrast-[0.94] saturate-[0.86] transition-all duration-1000 ease-in-out md:object-[center_16%] ${
+                className={`absolute inset-0 h-full w-full object-cover object-[center_26%] brightness-[1.04] contrast-[0.98] saturate-[0.92] transition-all duration-1000 ease-in-out md:object-[center_16%] ${
                   isNight ? "opacity-0" : "opacity-100"
                 }`}
               />
 
-              {/* NIGHT SCENE TRANSFORMATION OF THE EXACT SAME ROOM */}
+              {/* NIGHT SCENE TRANSFORMATION OF THE EXACT SAME ESPRESSO ROOM */}
               <img
                 src={DAY_ROOM_PHOTO}
                 alt="Moonlit cozy wooden bedroom window at night with starry sky, glowing moon, and warm indoor lamp light"
                 referrerPolicy="no-referrer"
-                className={`absolute inset-0 h-full w-full object-cover object-[center_26%] brightness-[0.3] contrast-[1.18] saturate-[0.6] sepia-[0.22] hue-rotate-[188deg] transition-all duration-1000 ease-in-out md:object-[center_16%] ${
+                className={`absolute inset-0 h-full w-full object-cover object-[center_26%] brightness-[0.34] contrast-[1.15] saturate-[0.7] sepia-[0.28] transition-all duration-1000 ease-in-out md:object-[center_16%] ${
                   isNight ? "opacity-100" : "opacity-0"
                 }`}
               />
@@ -421,76 +421,76 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
             <div
               className={`absolute inset-0 transition-colors duration-1000 ${
                 isNight
-                  ? "bg-linear-to-b from-[#090f28] via-[#131b3f] to-[#1e1628]"
-                  : "bg-linear-to-b from-[#f9f1df] via-[#fef7d8] to-[#ebd8b7]"
+                  ? "bg-linear-to-b from-[#1c120e] via-[#2b1c15] to-[#3a251b]"
+                  : "bg-linear-to-b from-[#faf5ed] via-[#f2e2c6] to-[#dfd0b8]"
               }`}
             />
           )}
 
           {/* ===============================================================
-              DAY MODE LIVING EFFECTS: Warm Morning Sunbeams, Soft Curtains, Birds
+              DAY MODE LIVING EFFECTS: Champagne Gold Sunbeams, Soft Curtains, Birds
              =============================================================== */}
           <div
             className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
               isNight ? "opacity-0" : "opacity-100"
             }`}
           >
-            {/* Soft warm buttery morning light glaze */}
+            {/* Soft champagne-gold golden-hour light glaze */}
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  "radial-gradient(circle at 60% 28%, rgba(255, 250, 224, 0.26) 0%, rgba(250, 238, 210, 0.12) 55%, transparent 80%)",
+                  "radial-gradient(circle at 60% 28%, rgba(246, 228, 192, 0.24) 0%, rgba(235, 214, 182, 0.12) 55%, transparent 80%)",
               }}
             />
 
-            {/* Soft golden morning flare accent blended gently from second reference */}
+            {/* Soft golden-hour flare accent blended gently from second reference */}
             <img
               src={SUN_FLARE_PHOTO}
               alt=""
               referrerPolicy="no-referrer"
-              className="window-sun-shaft absolute -right-[6%] -top-[4%] h-[68%] w-[68%] object-cover opacity-[0.18] brightness-[1.18] saturate-[0.62] mix-blend-screen [mask-image:radial-gradient(circle_at_72%_28%,black_0%,rgba(0,0,0,0.45)_45%,transparent_75%)]"
+              className="window-sun-shaft absolute -right-[6%] -top-[4%] h-[68%] w-[68%] object-cover opacity-[0.16] brightness-[1.12] saturate-[0.68] mix-blend-screen [mask-image:radial-gradient(circle_at_72%_28%,black_0%,rgba(0,0,0,0.45)_45%,transparent_75%)]"
             />
 
-            {/* Diagonal creamy golden morning sunlight rays streaming into the room */}
+            {/* Diagonal champagne-gold sunlight rays streaming into the room */}
             <div
               className="window-sun-shaft absolute -inset-6"
               style={{
                 background:
-                  "linear-gradient(128deg, transparent 20%, rgba(255, 252, 232, 0.44) 40%, rgba(254, 240, 178, 0.24) 56%, transparent 74%)",
+                  "linear-gradient(128deg, transparent 20%, rgba(255, 248, 226, 0.42) 40%, rgba(230, 200, 138, 0.22) 56%, transparent 74%)",
               }}
             />
 
-            {/* Gently moving sheer ivory curtain light waves */}
+            {/* Gently moving sheer warm-cream curtain light waves */}
             <div
               className="window-curtain-shimmer-l absolute left-[12%] top-[10%] h-[54%] w-[32%]"
               style={{
                 background:
-                  "radial-gradient(ellipse at 58% 48%, rgba(255, 253, 245, 0.36), transparent 68%)",
+                  "radial-gradient(ellipse at 58% 48%, rgba(255, 251, 242, 0.34), transparent 68%)",
               }}
             />
             <div
               className="window-curtain-shimmer-r absolute right-[6%] top-[10%] h-[54%] w-[28%]"
               style={{
                 background:
-                  "radial-gradient(ellipse at 40% 50%, rgba(255, 251, 234, 0.34), transparent 68%)",
+                  "radial-gradient(ellipse at 40% 50%, rgba(250, 242, 224, 0.32), transparent 68%)",
               }}
             />
 
             {/* Tiny birds gliding gracefully across the open sky window */}
             <div className="window-bird-flight-1 absolute left-[52%] top-[24%]">
               <svg width="16" height="8" viewBox="0 0 24 10" fill="none" className="opacity-70">
-                <path d="M2 7 Q7 1 12 6 Q17 1 22 7" stroke="#292524" strokeWidth="1.5" strokeLinecap="round" />
+                <path d="M2 7 Q7 1 12 6 Q17 1 22 7" stroke="#3b261c" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
             </div>
             <div className="window-bird-flight-2 absolute left-[57%] top-[29%]">
               <svg width="12" height="7" viewBox="0 0 24 10" fill="none" className="opacity-60">
-                <path d="M2 7 Q7 1.5 12 6 Q17 1.5 22 7" stroke="#44403c" strokeWidth="1.4" strokeLinecap="round" />
+                <path d="M2 7 Q7 1.5 12 6 Q17 1.5 22 7" stroke="#4a3124" strokeWidth="1.4" strokeLinecap="round" />
               </svg>
             </div>
             <div className="window-bird-flight-3 absolute left-[49%] top-[19%]">
               <svg width="11" height="6" viewBox="0 0 24 10" fill="none" className="opacity-55">
-                <path d="M2 7 Q7 2 12 6 Q17 2 22 7" stroke="#44403c" strokeWidth="1.3" strokeLinecap="round" />
+                <path d="M2 7 Q7 2 12 6 Q17 2 22 7" stroke="#4a3124" strokeWidth="1.3" strokeLinecap="round" />
               </svg>
             </div>
           </div>
@@ -567,19 +567,19 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
               }}
             />
 
-            {/* Warm amber indoor lamp light glowing on the wooden chest (left) and side table (right) */}
+            {/* Warm burnt-amber & champagne indoor lamp light glowing on the wooden chest (left) and side table (right) */}
             <div
               className="window-lamp-glow absolute left-[2%] top-[44%] h-[42%] w-[34%] rounded-full mix-blend-screen blur-xl"
               style={{
                 background:
-                  "radial-gradient(circle, rgba(251, 191, 36, 0.44) 0%, rgba(234, 88, 12, 0.2) 46%, transparent 74%)",
+                  "radial-gradient(circle, rgba(230, 200, 138, 0.36) 0%, rgba(184, 107, 67, 0.22) 46%, transparent 74%)",
               }}
             />
             <div
               className="window-lamp-glow absolute right-[2%] top-[48%] h-[42%] w-[34%] rounded-full mix-blend-screen blur-xl"
               style={{
                 background:
-                  "radial-gradient(circle, rgba(251, 191, 36, 0.42) 0%, rgba(217, 119, 6, 0.18) 46%, transparent 74%)",
+                  "radial-gradient(circle, rgba(230, 200, 138, 0.36) 0%, rgba(158, 83, 26, 0.2) 46%, transparent 74%)",
               }}
             />
           </div>
@@ -598,30 +598,30 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
                 height: `${mote.size}px`,
                 animationDelay: mote.delay,
                 animationDuration: mote.duration,
-                background: isNight ? "#fde68a" : "#fffbeb",
+                background: isNight ? "#e6c88a" : "#faf3e8",
                 boxShadow: isNight
-                  ? "0 0 10px 2px rgba(251, 191, 36, 0.65)"
-                  : "0 0 10px 2px rgba(253, 224, 71, 0.72)",
+                  ? "0 0 10px 2px rgba(230, 200, 138, 0.65)"
+                  : "0 0 10px 2px rgba(214, 178, 110, 0.72)",
               }}
             />
           ))}
         </div>
 
-        {/* Seamless atmospheric luminance gradients for crisp text contrast without dark brown shadows */}
+        {/* Seamless atmospheric luminance gradients for crisp text contrast */}
         <div
           className="absolute inset-x-0 top-0 h-28 transition-all duration-1000"
           style={{
             background: isNight
-              ? "linear-gradient(to bottom, rgba(6, 9, 25, 0.72) 0%, transparent 100%)"
-              : "linear-gradient(to bottom, rgba(250, 242, 228, 0.74) 0%, transparent 100%)",
+              ? "linear-gradient(to bottom, rgba(28, 18, 14, 0.76) 0%, transparent 100%)"
+              : "linear-gradient(to bottom, rgba(250, 245, 237, 0.78) 0%, transparent 100%)",
           }}
         />
         <div
           className="absolute inset-x-0 bottom-0 h-[56%] transition-all duration-1000"
           style={{
             background: isNight
-              ? "linear-gradient(to top, rgba(6, 9, 25, 0.92) 0%, rgba(9, 13, 33, 0.68) 48%, transparent 100%)"
-              : "linear-gradient(to top, rgba(248, 238, 220, 0.95) 0%, rgba(247, 235, 213, 0.78) 44%, rgba(250, 242, 225, 0.26) 76%, transparent 100%)",
+              ? "linear-gradient(to top, rgba(28, 18, 14, 0.94) 0%, rgba(36, 24, 18, 0.72) 48%, transparent 100%)"
+              : "linear-gradient(to top, rgba(250, 245, 237, 0.95) 0%, rgba(244, 234, 220, 0.78) 44%, rgba(246, 238, 226, 0.28) 76%, transparent 100%)",
           }}
         />
 
@@ -637,7 +637,7 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
               height: `${star.size}px`,
               animationDelay: star.delay,
               animationDuration: star.duration,
-              color: isNight ? "#fde68a" : "#f3c969",
+              color: isNight ? "#e6c88a" : "#c67a4b",
             }}
           >
             <svg
@@ -654,8 +654,9 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
           TOP BAR: StayHunt Logo & Light/Night Toggle
          ===================================================================== */}
       <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4 sm:px-6 sm:py-5">
-        <span className="welcome-display-font inline-flex items-center whitespace-nowrap shrink-0 text-xl font-extrabold tracking-tight text-[#443527] sm:text-2xl dark:text-[#fffaf3] dark:drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]">
-          Stay<span className="text-[#b87b22] dark:text-[#fde68a]">Hunt</span>
+        <span className="welcome-display-font inline-flex items-center whitespace-nowrap shrink-0 text-xl font-extrabold tracking-tight text-[#221610] sm:text-2xl dark:text-[#faf3e8] dark:drop-shadow-[0_2px_12px_rgba(14,8,5,0.65)]">
+          Stay<span className="text-[#9e531a] dark:text-[#e6c88a]">Hunt</span>
+          <Sparkles size={13} className="ml-1 text-[#b86b43] dark:text-[#e6c88a]" />
         </span>
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
       </header>
@@ -666,7 +667,7 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
       <main className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-end px-5 pb-10 text-center sm:px-6 sm:pb-14">
         <h1
           aria-label="Welcome to StayHunt"
-          className="welcome-enter welcome-display-font flex max-w-2xl flex-wrap items-center justify-center gap-x-[0.26em] text-[2.35rem] font-extrabold leading-[1.06] tracking-tight text-balance drop-shadow-[0_2px_18px_rgba(255,250,235,0.85)] sm:text-5xl md:text-[3.85rem] dark:drop-shadow-[0_6px_26px_rgba(0,0,0,0.62)]"
+          className="welcome-enter welcome-display-font flex max-w-2xl flex-wrap items-center justify-center gap-x-[0.26em] text-[2.35rem] font-extrabold leading-[1.06] tracking-tight text-balance drop-shadow-[0_2px_18px_rgba(250,245,237,0.85)] sm:text-5xl md:text-[3.85rem] dark:drop-shadow-[0_6px_26px_rgba(14,8,5,0.68)]"
         >
           <span aria-hidden="true" className="contents">
             <InteractiveWord text="Welcome" startIndex={0} poppedIndex={poppedIndex} onPop={triggerCharPop} />
@@ -675,7 +676,7 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
           </span>
         </h1>
 
-        <p className="welcome-enter-2 welcome-display-font mt-3.5 max-w-xl text-[15px] font-medium leading-7 text-[#5e4b39] sm:mt-4 sm:text-lg sm:leading-8 dark:text-[#fff4e6]/95 dark:drop-shadow-[0_2px_16px_rgba(0,0,0,0.75)]">
+        <p className="welcome-enter-2 welcome-display-font mt-3.5 max-w-xl text-[15px] font-medium leading-7 text-[#4a3124] sm:mt-4 sm:text-lg sm:leading-8 dark:text-[#decbb8] dark:drop-shadow-[0_2px_16px_rgba(14,8,5,0.75)]">
           Find comfortable, student-friendly PGs and rooms near your college that
           truly feel like home.
         </p>
@@ -694,11 +695,11 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
               style={{
                 transform: `translate3d(${magneticOffset.x.toFixed(1)}px, ${magneticOffset.y.toFixed(1)}px, 0)`,
               }}
-              className={`welcome-explore-btn welcome-display-font group inline-flex min-h-[54px] items-center justify-center gap-2.5 rounded-full bg-linear-to-r from-[#d49635] via-[#c68426] to-[#b3731d] px-8 py-3.5 text-base font-bold tracking-wide text-[#fffdf8] whitespace-nowrap shrink-0 shadow-[0_14px_34px_rgba(166,118,46,0.28),0_0_26px_rgba(253,230,138,0.48)] transition-all duration-300 ease-out hover:shadow-[0_18px_42px_rgba(166,118,46,0.38),0_0_36px_rgba(254,240,138,0.62)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c68426] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f6ede0] active:scale-[0.98] sm:px-10 sm:py-4 sm:text-lg dark:from-[#ea743d] dark:via-[#df622b] dark:to-[#c2410c] dark:shadow-[0_14px_38px_rgba(0,0,0,0.55),0_0_28px_rgba(251,191,119,0.34)] dark:hover:shadow-[0_18px_46px_rgba(0,0,0,0.65),0_0_40px_rgba(253,230,138,0.5)] dark:focus-visible:ring-[#fde68a] dark:focus-visible:ring-offset-[#060919] ${
+              className={`welcome-explore-btn welcome-display-font group inline-flex min-h-[54px] items-center justify-center gap-2.5 rounded-full bg-linear-to-r from-[#9e531a] via-[#8b4715] to-[#6e360f] px-8 py-3.5 text-base font-bold tracking-wide text-[#faf5ed] whitespace-nowrap shrink-0 shadow-[0_14px_34px_rgba(34,22,16,0.28),0_0_24px_rgba(230,200,138,0.42)] transition-all duration-300 ease-out hover:shadow-[0_18px_42px_rgba(34,22,16,0.38),0_0_34px_rgba(230,200,138,0.58)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9e531a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f6efe4] active:scale-[0.98] sm:px-10 sm:py-4 sm:text-lg dark:from-[#b86b43] dark:via-[#9e531a] dark:to-[#7a3c12] dark:shadow-[0_14px_38px_rgba(14,8,5,0.6),0_0_28px_rgba(230,200,138,0.3)] dark:hover:shadow-[0_18px_46px_rgba(14,8,5,0.7),0_0_38px_rgba(230,200,138,0.45)] dark:focus-visible:ring-[#e6c88a] dark:focus-visible:ring-offset-[#1c120e] ${
                 cursorActive ? "md:cursor-none" : ""
               }`}
             >
-              <Sparkles size={17} className="welcome-btn-sparkle shrink-0" />
+              <Sparkles size={17} className="welcome-btn-sparkle shrink-0 text-[#f0d9a8]" />
               <span>Explore Stays</span>
               <ArrowRight
                 size={18}
@@ -731,15 +732,15 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
         >
           <span
             className={`absolute h-6 w-6 rounded-full blur-[5px] transition-colors duration-500 ${
-              isNight ? "bg-amber-200/45" : "bg-[#fef08a]/65"
+              isNight ? "bg-[#e6c88a]/40" : "bg-[#e6c88a]/60"
             }`}
           />
           <svg
             viewBox="0 0 24 24"
             className={`relative h-4 w-4 transition-colors duration-300 ${
               isNight
-                ? "text-[#fef3c7] drop-shadow-[0_0_7px_rgba(253,230,138,0.9)]"
-                : "text-[#d49635] drop-shadow-[0_0_7px_rgba(253,224,71,0.8)]"
+                ? "text-[#f0d9a8] drop-shadow-[0_0_7px_rgba(230,200,138,0.85)]"
+                : "text-[#9e531a] drop-shadow-[0_0_7px_rgba(230,200,138,0.8)]"
             }`}
             fill="currentColor"
           >

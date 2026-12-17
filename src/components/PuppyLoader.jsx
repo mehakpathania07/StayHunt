@@ -6,13 +6,13 @@ export default function PuppyLoader({
     <div
       role="status"
       aria-live="polite"
-      className="mx-auto flex max-w-md flex-col items-center justify-center rounded-3xl border border-orange-100/90 bg-white/95 px-6 py-10 text-center shadow-sm backdrop-blur-md transition-colors duration-300 dark:border-[#342e57] dark:bg-[#191d36]/95"
+      className="mx-auto flex max-w-md flex-col items-center justify-center rounded-3xl border border-[#e8dac8]/90 bg-[#fffdf9]/95 px-6 py-10 text-center shadow-sm backdrop-blur-md transition-colors duration-300 dark:border-[#4a3327] dark:bg-[#2a1c15]/95"
     >
       <div className="relative flex h-32 w-56 items-center justify-center overflow-hidden">
         {/* Soft ambient ground glow */}
         <div
           aria-hidden="true"
-          className="absolute bottom-3 h-4 w-36 rounded-full bg-orange-200/55 blur-md dark:bg-amber-400/15"
+          className="absolute bottom-3 h-4 w-36 rounded-full bg-[#e6c88a]/50 blur-md dark:bg-[#e6c88a]/15"
         />
 
         {/* Animated trail of tiny paw prints */}
@@ -31,17 +31,17 @@ export default function PuppyLoader({
             strokeWidth="2"
             strokeLinecap="round"
             strokeDasharray="4 6"
-            className="text-orange-200 dark:text-[#3d3666]"
+            className="text-[#dfccb5] dark:text-[#573d2f]"
           />
 
           {/* Tiny fading paw prints behind puppy */}
-          <g className="puppy-paw-1 fill-orange-300/75 dark:fill-amber-300/45">
+          <g className="puppy-paw-1 fill-[#c67a4b]/75 dark:fill-[#e6c88a]/45">
             <ellipse cx="42" cy="96" rx="3.2" ry="2.2" />
             <circle cx="38" cy="92" r="1.1" />
             <circle cx="42" cy="91" r="1.1" />
             <circle cx="46" cy="92" r="1.1" />
           </g>
-          <g className="puppy-paw-2 fill-orange-300/75 dark:fill-amber-300/45">
+          <g className="puppy-paw-2 fill-[#c67a4b]/75 dark:fill-[#e6c88a]/45">
             <ellipse cx="66" cy="98" rx="3.2" ry="2.2" />
             <circle cx="62" cy="94" r="1.1" />
             <circle cx="66" cy="93" r="1.1" />
@@ -54,7 +54,7 @@ export default function PuppyLoader({
             cy="103"
             rx="28"
             ry="4.5"
-            className="puppy-shadow fill-orange-950/12 dark:fill-black/45"
+            className="puppy-shadow fill-[#221610]/12 dark:fill-[#0f0906]/55"
           />
 
           {/* Cute Walking Puppy Group */}
@@ -99,15 +99,15 @@ export default function PuppyLoader({
               <ellipse cx="69" cy="80" rx="6.5" ry="4" fill="#fff4e8" />
             </g>
 
-            {/* Cozy Coral Collar & Golden Tag */}
+            {/* Burnt Amber Collar & Champagne Gold Tag */}
             <path
               d="M57 38 Q67 45 74 37"
               fill="none"
-              stroke="#ea580c"
+              stroke="#9e531a"
               strokeWidth="5.5"
               strokeLinecap="round"
             />
-            <circle cx="71" cy="45" r="3.6" fill="#fbbf24" stroke="#b45309" strokeWidth="1" />
+            <circle cx="71" cy="45" r="3.6" fill="#e6c88a" stroke="#9e531a" strokeWidth="1" />
 
             {/* Cute Head */}
             <g transform="translate(55, 10)">
@@ -169,11 +169,11 @@ export default function PuppyLoader({
         </svg>
       </div>
 
-      <p className="mt-2 text-base font-extrabold text-stone-800 dark:text-[#faf3eb]">
+      <p className="mt-2 text-base font-extrabold text-[#221610] dark:text-[#faf3e8]">
         {message}
       </p>
       {subMessage && (
-        <p className="mt-1 text-xs font-medium text-stone-500 dark:text-[#cfc7de]">
+        <p className="mt-1 text-xs font-medium text-[#6e5242] dark:text-[#decbb8]">
           {subMessage}
         </p>
       )}

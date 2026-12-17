@@ -143,8 +143,8 @@ export default function InteractiveBackdrop({ theme = "light" }) {
         lastX = event.clientX;
         const isNightMode = themeRef.current === "night";
         const palette = isNightMode
-          ? ["#fde68a", "#fbbf77", "#e0d7ff", "#bae6fd"]
-          : ["#fef08a", "#fde68a", "#f3d078", "#e6ba5c"];
+          ? ["#faf3e8", "#e6c88a", "#d6b26e", "#c67a4b"]
+          : ["#e6c88a", "#d6b26e", "#c67a4b", "#9e531a"];
 
         particles.push({
           x: event.clientX + (Math.random() - 0.5) * 8,
@@ -195,8 +195,8 @@ export default function InteractiveBackdrop({ theme = "light" }) {
         aria-hidden="true"
         className={`pointer-events-none fixed inset-0 z-0 overflow-hidden transition-colors duration-700 ${
           isNight
-            ? "bg-linear-to-b from-[#0b1024] via-[#111530] to-[#161731]"
-            : "bg-[#faf3e6]"
+            ? "bg-linear-to-b from-[#1a110d] via-[#241812] to-[#2c1d16]"
+            : "bg-[#faf5ed]"
         }`}
       >
         {/* Seamless Cozy Wooden Window & Sheer Curtain Room Backdrop */}
@@ -204,26 +204,26 @@ export default function InteractiveBackdrop({ theme = "light" }) {
           src={WINDOW_BACKDROP_PHOTO}
           alt=""
           referrerPolicy="no-referrer"
-          className={`absolute inset-0 h-full w-full scale-[1.03] object-cover object-[center_22%] brightness-[1.12] contrast-[0.94] saturate-[0.84] transition-all duration-1000 ease-in-out ${
-            isNight ? "opacity-0" : "opacity-[0.22]"
+          className={`absolute inset-0 h-full w-full scale-[1.03] object-cover object-[center_22%] brightness-[1.06] contrast-[0.97] saturate-[0.9] transition-all duration-1000 ease-in-out ${
+            isNight ? "opacity-0" : "opacity-[0.2]"
           }`}
         />
         <img
           src={WINDOW_BACKDROP_PHOTO}
           alt=""
           referrerPolicy="no-referrer"
-          className={`absolute inset-0 h-full w-full scale-[1.03] object-cover object-[center_22%] brightness-[0.38] contrast-[1.16] saturate-[0.65] sepia-[0.2] hue-rotate-[188deg] transition-all duration-1000 ease-in-out ${
-            isNight ? "opacity-[0.26]" : "opacity-0"
+          className={`absolute inset-0 h-full w-full scale-[1.03] object-cover object-[center_22%] brightness-[0.34] contrast-[1.15] saturate-[0.68] sepia-[0.28] transition-all duration-1000 ease-in-out ${
+            isNight ? "opacity-[0.25]" : "opacity-0"
           }`}
         />
 
-        {/* Soft Day Sunbeam Wash & Golden-Hour Flare / Night Deep Blue & Warm Ambient Light */}
+        {/* Soft Day Sunbeam Wash & Golden-Hour Flare / Night Espresso & Champagne Ambient Light */}
         <img
           src={SUN_FLARE_PHOTO}
           alt=""
           referrerPolicy="no-referrer"
-          className={`window-sun-shaft absolute -right-[8%] -top-[6%] h-[58%] w-[58%] object-cover brightness-[1.18] saturate-[0.62] mix-blend-multiply transition-opacity duration-1000 [mask-image:radial-gradient(circle_at_75%_25%,black_0%,transparent_72%)] ${
-            isNight ? "opacity-0" : "opacity-[0.11]"
+          className={`window-sun-shaft absolute -right-[8%] -top-[6%] h-[58%] w-[58%] object-cover brightness-[1.12] saturate-[0.68] mix-blend-multiply transition-opacity duration-1000 [mask-image:radial-gradient(circle_at_75%_25%,black_0%,transparent_72%)] ${
+            isNight ? "opacity-0" : "opacity-[0.1]"
           }`}
         />
 
@@ -234,7 +234,7 @@ export default function InteractiveBackdrop({ theme = "light" }) {
           }`}
           style={{
             background:
-              "radial-gradient(circle at 72% 16%, rgba(30, 58, 138, 0.24) 0%, rgba(13, 17, 36, 0.78) 54%, rgba(15, 19, 38, 0.9) 100%)",
+              "radial-gradient(circle at 72% 16%, rgba(184, 107, 67, 0.14) 0%, rgba(28, 18, 14, 0.82) 54%, rgba(26, 17, 13, 0.92) 100%)",
           }}
         />
         <div
@@ -243,7 +243,7 @@ export default function InteractiveBackdrop({ theme = "light" }) {
           }`}
           style={{
             background:
-              "radial-gradient(circle at 68% 14%, rgba(255, 250, 224, 0.56) 0%, rgba(250, 242, 227, 0.8) 52%, rgba(247, 238, 219, 0.92) 100%)",
+              "radial-gradient(circle at 68% 14%, rgba(246, 228, 192, 0.48) 0%, rgba(250, 245, 237, 0.82) 52%, rgba(246, 238, 226, 0.93) 100%)",
           }}
         />
 
@@ -274,16 +274,16 @@ export default function InteractiveBackdrop({ theme = "light" }) {
             className="h-24 w-24 rounded-full blur-2xl"
             style={{
               background:
-                "radial-gradient(circle, rgba(254, 243, 199, 0.35), rgba(147, 197, 253, 0.14) 55%, transparent 75%)",
+                "radial-gradient(circle, rgba(230, 200, 138, 0.34), rgba(184, 107, 67, 0.14) 55%, transparent 75%)",
             }}
           />
           <svg
             viewBox="0 0 40 40"
-            className="absolute left-1/2 top-1/2 hidden h-9 w-9 -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_0_12px_rgba(254,243,199,0.7)] sm:block"
+            className="absolute left-1/2 top-1/2 hidden h-9 w-9 -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_0_12px_rgba(230,200,138,0.72)] sm:block"
           >
             <path
               d="M25.5 29.8C18.6 29.8 13 24.2 13 17.3C13 13.5 14.7 10.1 17.4 7.8C11.4 8.9 6.9 14.1 6.9 20.4C6.9 27.4 12.6 33.1 19.6 33.1C24.2 33.1 28.3 30.6 30.5 26.9C29 28.7 27.3 29.8 25.5 29.8Z"
-              fill="#fef3c7"
+              fill="#f3dfb4"
             />
           </svg>
         </div>
@@ -303,11 +303,11 @@ export default function InteractiveBackdrop({ theme = "light" }) {
                 animationDelay: star.delay,
                 animationDuration: star.duration,
                 background: isNight
-                  ? "radial-gradient(circle, #fffbeb 0%, #fde68a 60%, transparent 100%)"
-                  : "radial-gradient(circle, #fffef5 0%, #fef08a 58%, #f3d078 100%)",
+                  ? "radial-gradient(circle, #faf3e8 0%, #e6c88a 60%, transparent 100%)"
+                  : "radial-gradient(circle, #fffdf9 0%, #e6c88a 58%, #c67a4b 100%)",
                 boxShadow: isNight
-                  ? "0 0 8px 1.5px rgba(253, 230, 138, 0.55)"
-                  : "0 0 8px 1.5px rgba(243, 208, 120, 0.48)",
+                  ? "0 0 8px 1.5px rgba(230, 200, 138, 0.55)"
+                  : "0 0 8px 1.5px rgba(214, 178, 110, 0.45)",
               }}
             />
           ))}
@@ -324,7 +324,7 @@ export default function InteractiveBackdrop({ theme = "light" }) {
                 height: `${sparkle.size}px`,
                 animationDelay: sparkle.delay,
                 animationDuration: sparkle.duration,
-                color: isNight ? "#fde68a" : "#e6ba5c",
+                color: isNight ? "#e6c88a" : "#c67a4b",
               }}
             >
               <svg

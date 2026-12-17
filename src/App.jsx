@@ -178,7 +178,7 @@ function App() {
     }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute("content", isNight ? "#0f1326" : "#fff4e9");
+      metaTheme.setAttribute("content", isNight ? "#1c120e" : "#faf5ed");
     }
   }, [theme]);
 
@@ -965,10 +965,10 @@ function App() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-clip bg-[#faf3e6] text-stone-800 transition-colors duration-300 dark:bg-[#0f1326] dark:text-[#faf3eb]">
+    <div className="relative min-h-screen w-full overflow-x-clip bg-[#faf5ed] text-[#2a1b14] transition-colors duration-300 dark:bg-[#1c120e] dark:text-[#faf3e8]">
       <style>{`
-        html, body, #root { max-width: 100%; overflow-x: clip; scroll-behavior: smooth; background-color: #faf3e6; transition: background-color .4s ease, color .35s ease; }
-        html.dark, html.dark body, html.dark #root { background-color: #0f1326; }
+        html, body, #root { max-width: 100%; overflow-x: clip; scroll-behavior: smooth; background-color: #faf5ed; transition: background-color .4s ease, color .35s ease; }
+        html.dark, html.dark body, html.dark #root { background-color: #1c120e; }
         img { max-width: 100%; } button, a { -webkit-tap-highlight-color: transparent; }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes floatPhoto { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
@@ -1054,33 +1054,33 @@ function App() {
         .theme-icon-spin { animation: themeIconSpin .28s cubic-bezier(.16,1,.3,1); }
         .empty-wishlist-icon { animation: emptyHeartFloat 3s ease-in-out infinite, softPulse 3s ease-in-out infinite; }
         .empty-state-bob { animation: emptyHeartFloat 3.4s ease-in-out infinite; }
-        .floating-action { animation: fadeUp .25s ease-out both; box-shadow: 0 10px 28px rgba(124,45,18,.18); }
+        .floating-action { animation: fadeUp .25s ease-out both; box-shadow: 0 10px 28px rgba(34,22,16,.2); }
         .hero-warm-bg {
-          background: linear-gradient(128deg, rgba(250, 243, 230, 0.68) 0%, rgba(254, 246, 218, 0.54) 46%, rgba(247, 238, 219, 0.78) 100%);
+          background: linear-gradient(128deg, rgba(250, 245, 237, 0.74) 0%, rgba(244, 231, 210, 0.58) 46%, rgba(246, 237, 224, 0.84) 100%);
           transition: background .45s ease;
         }
         html.dark .hero-warm-bg {
-          background: linear-gradient(132deg, rgba(13, 17, 36, 0.62) 0%, rgba(24, 24, 56, 0.48) 48%, rgba(15, 19, 38, 0.78) 100%);
+          background: linear-gradient(132deg, rgba(28, 18, 14, 0.76) 0%, rgba(44, 29, 22, 0.6) 48%, rgba(28, 18, 14, 0.84) 100%);
         }
         .cozy-ambient-wash { position: absolute; border-radius: 9999px; filter: blur(78px); pointer-events: none; will-change: transform; transition: background .5s ease, opacity .5s ease; }
-        .cozy-wash-top { top: -8rem; left: -6rem; width: 28rem; height: 28rem; background: radial-gradient(circle, rgba(254, 240, 178, 0.28), rgba(245, 229, 198, 0.14) 65%, transparent 78%); animation: cozyWashDrift 18s ease-in-out infinite; }
-        .cozy-wash-mid { top: 38%; right: -8rem; width: 26rem; height: 26rem; background: radial-gradient(circle, rgba(254, 243, 199, 0.28), rgba(244, 226, 194, 0.14) 65%, transparent 78%); animation: cozyWashDrift 22s ease-in-out infinite reverse; }
-        .cozy-wash-low { bottom: -8rem; left: 20%; width: 30rem; height: 22rem; background: radial-gradient(circle, rgba(242, 224, 192, 0.28), transparent 76%); animation: cozyWashDrift 20s ease-in-out infinite; }
-        html.dark .cozy-wash-top { background: radial-gradient(circle, rgba(139, 92, 246, 0.18), rgba(245, 158, 11, 0.08) 65%, transparent 78%); }
-        html.dark .cozy-wash-mid { background: radial-gradient(circle, rgba(244, 143, 108, 0.14), rgba(109, 40, 217, 0.1) 65%, transparent 78%); }
-        html.dark .cozy-wash-low { background: radial-gradient(circle, rgba(251, 191, 119, 0.11), transparent 76%); }
+        .cozy-wash-top { top: -8rem; left: -6rem; width: 28rem; height: 28rem; background: radial-gradient(circle, rgba(230, 200, 138, 0.24), rgba(198, 122, 75, 0.12) 65%, transparent 78%); animation: cozyWashDrift 18s ease-in-out infinite; }
+        .cozy-wash-mid { top: 38%; right: -8rem; width: 26rem; height: 26rem; background: radial-gradient(circle, rgba(214, 178, 110, 0.22), rgba(240, 217, 168, 0.14) 65%, transparent 78%); animation: cozyWashDrift 22s ease-in-out infinite reverse; }
+        .cozy-wash-low { bottom: -8rem; left: 20%; width: 30rem; height: 22rem; background: radial-gradient(circle, rgba(184, 107, 67, 0.16), transparent 76%); animation: cozyWashDrift 20s ease-in-out infinite; }
+        html.dark .cozy-wash-top { background: radial-gradient(circle, rgba(184, 107, 67, 0.18), rgba(230, 200, 138, 0.08) 65%, transparent 78%); }
+        html.dark .cozy-wash-mid { background: radial-gradient(circle, rgba(230, 200, 138, 0.12), rgba(158, 83, 26, 0.12) 65%, transparent 78%); }
+        html.dark .cozy-wash-low { background: radial-gradient(circle, rgba(198, 122, 75, 0.12), transparent 76%); }
         .cozy-float-sparkle {
           position: absolute;
           border-radius: 9999px;
-          background: radial-gradient(circle, #fef08a 0%, #fde68a 65%, transparent 100%);
-          box-shadow: 0 0 10px 2px rgba(243, 208, 120, 0.42);
+          background: radial-gradient(circle, #e6c88a 0%, #d6b26e 65%, transparent 100%);
+          box-shadow: 0 0 10px 2px rgba(214, 178, 110, 0.42);
           animation: sparkleDrift 5.8s ease-in-out infinite;
         }
         .night-twinkle-star {
           position: absolute;
           border-radius: 9999px;
-          background: radial-gradient(circle, #fffbeb 0%, #fde68a 60%, transparent 100%);
-          box-shadow: 0 0 8px 1.5px rgba(253, 230, 138, 0.45);
+          background: radial-gradient(circle, #faf3e8 0%, #e6c88a 60%, transparent 100%);
+          box-shadow: 0 0 8px 1.5px rgba(230, 200, 138, 0.45);
           animation: nightStarTwinkle 4s ease-in-out infinite;
         }
         .hero-dotted-path { animation: dashFlow 4s linear infinite; }
@@ -1090,8 +1090,8 @@ function App() {
         [data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
         [data-reveal].is-visible { opacity: 1; transform: translateY(0); }
         .stay-card { position: relative; transition: transform .26s ease, box-shadow .26s ease, border-color .26s ease, background-color .35s ease; }
-        .stay-card:hover { box-shadow: 0 20px 44px -18px rgba(154, 52, 18, 0.18); border-color: rgba(251, 146, 60, 0.52); }
-        html.dark .stay-card:hover { box-shadow: 0 22px 46px -18px rgba(245, 158, 11, 0.2), 0 14px 28px -12px rgba(0, 0, 0, 0.48); border-color: rgba(251, 191, 119, 0.48); }
+        .stay-card:hover { box-shadow: 0 20px 44px -18px rgba(34, 22, 16, 0.18); border-color: rgba(184, 107, 67, 0.48); }
+        html.dark .stay-card:hover { box-shadow: 0 22px 46px -18px rgba(230, 200, 138, 0.14), 0 14px 28px -12px rgba(14, 8, 5, 0.58); border-color: rgba(214, 178, 110, 0.45); }
         .stay-card:hover img { transform: scale(1.035); } .stay-card img { transition: transform .5s ease; }
         .heart-pop { animation: heartPop .38s ease; }
         .modal-backdrop { animation: backdropIn .2s ease-out both; }
@@ -1099,7 +1099,7 @@ function App() {
         .modal-panel { animation: modalIn .22s cubic-bezier(.18,.89,.32,1.12) both; }
         .modal-panel.is-closing { animation: modalOut .18s ease-in forwards; }
         .cloud { position:absolute; width:104px; height:28px; border-radius:999px; background:rgba(255,255,255,.72); filter:blur(.2px); animation:driftCloud 46s linear infinite; transition: background-color .45s ease; }
-        html.dark .cloud { background: rgba(186, 173, 219, 0.13); }
+        html.dark .cloud { background: rgba(230, 200, 138, 0.12); }
         .cloud:before,.cloud:after { content:""; position:absolute; bottom:8px; border-radius:50%; background:inherit; } .cloud:before { width:38px;height:38px;left:18px; } .cloud:after { width:50px;height:50px;left:43px; }
         .nav-pill-link { position: relative; transition: background-color .2s ease, color .2s ease, transform .18s ease; }
         .nav-pill-link:hover { transform: translateY(-1px); }
@@ -1210,56 +1210,56 @@ function App() {
       ) : (
         <>
       <InteractiveBackdrop theme={theme} />
-      <header className="sticky top-0 z-30 border-b border-orange-100 bg-white/95 backdrop-blur transition-colors duration-300 dark:border-[#2e294e] dark:bg-[#141830]/92">
+      <header className="sticky top-0 z-30 border-b border-[#e8dac8] bg-[#fffdf9]/94 backdrop-blur transition-colors duration-300 dark:border-[#463025] dark:bg-[#231711]/94">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-5 sm:py-4">
-          <a href="#home" onClick={() => setMobileMenuOpen(false)} className="shrink-0 whitespace-nowrap text-[1.65rem] font-extrabold tracking-tight transition hover:opacity-90 sm:text-2xl dark:text-[#faf3eb]">
-            Stay<span className="text-orange-700 dark:text-[#fbbf77]">Hunt</span><span className="ml-1 inline-block align-top text-orange-500 dark:text-[#fbbf77]"><Sparkles size={13} /></span>
+          <a href="#home" onClick={() => setMobileMenuOpen(false)} className="shrink-0 whitespace-nowrap text-[1.65rem] font-extrabold tracking-tight text-[#221610] transition hover:opacity-90 sm:text-2xl dark:text-[#faf3e8]">
+            Stay<span className="text-[#9e531a] dark:text-[#e6c88a]">Hunt</span><span className="ml-1 inline-block align-top text-[#b86b43] dark:text-[#e6c88a]"><Sparkles size={13} /></span>
           </a>
           <nav className="hidden items-center gap-2 md:flex lg:gap-3">
-            <button type="button" onClick={openStays} className="nav-pill-link inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold hover:bg-orange-50 hover:text-orange-700 dark:text-[#e9e2f2] dark:hover:bg-[#23264a] dark:hover:text-[#fbbf77]"><Search size={16} /> Explore</button>
-            <button type="button" onClick={openWishlist} className={`nav-pill-link inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold hover:bg-orange-50 hover:text-orange-700 dark:text-[#e9e2f2] dark:hover:bg-[#23264a] dark:hover:text-[#fbbf77] ${showWishlist ? "text-orange-700 dark:text-[#fbbf77]" : ""}`}><Heart size={17} className={showWishlist ? "fill-rose-500 text-rose-500" : ""} /> Wishlist <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs text-orange-800 dark:bg-[#282b52] dark:text-[#fbbf77]">{wishlist.length}</span></button>
-            <a href="#about" className="nav-pill-link shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold hover:bg-orange-50 hover:text-orange-700 dark:text-[#e9e2f2] dark:hover:bg-[#23264a] dark:hover:text-[#fbbf77]">About</a>
+            <button type="button" onClick={openStays} className="nav-pill-link inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-[#3b261c] hover:bg-[#f6ede0] hover:text-[#9e531a] dark:text-[#decbb8] dark:hover:bg-[#38261d] dark:hover:text-[#e6c88a]"><Search size={16} /> Explore</button>
+            <button type="button" onClick={openWishlist} className={`nav-pill-link inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-[#3b261c] hover:bg-[#f6ede0] hover:text-[#9e531a] dark:text-[#decbb8] dark:hover:bg-[#38261d] dark:hover:text-[#e6c88a] ${showWishlist ? "text-[#9e531a] dark:text-[#e6c88a]" : ""}`}><Heart size={17} className={showWishlist ? "fill-rose-500 text-rose-500" : ""} /> Wishlist <span className="rounded-full bg-[#f4ebdf] px-2 py-0.5 text-xs text-[#7f3f10] dark:bg-[#3a271d] dark:text-[#f0d9a8]">{wishlist.length}</span></button>
+            <a href="#about" className="nav-pill-link shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-[#3b261c] hover:bg-[#f6ede0] hover:text-[#9e531a] dark:text-[#decbb8] dark:hover:bg-[#38261d] dark:hover:text-[#e6c88a]">About</a>
             <ThemeToggle theme={theme} onToggle={toggleTheme} />
-            {currentUser && accountRole === "provider" && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowProviderDashboard(true); setShowWishlist(false); setShowAdminDashboard(false); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]"><Building2 size={15} className="mr-1 inline" /> Provider Dashboard</button>}
-            {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setShowWishlist(false); setShowProviderDashboard(false); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_4px_16px_rgba(245,158,11,0.25)]"><span className="mr-1">✿</span> Admin Dashboard</button>}
-            {currentUser && !isAdmin && !adminChecking && <button type="button" onClick={() => setShowMyRequests(true)} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-orange-200 px-3 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">My Requests{studentRequests.filter((item) => item.status === "Pending").length > 0 ? ` (${studentRequests.filter((item) => item.status === "Pending").length})` : ""}</button>}
-            {currentUser ? <div className="relative"><button type="button" onClick={() => setShowProfile((open) => !open)} aria-label="Open profile menu" aria-expanded={showProfile} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 bg-white text-stone-700 transition hover:border-orange-500 hover:bg-orange-50 dark:border-[#3e3766] dark:bg-[#1e2240] dark:text-[#faf3eb] dark:hover:border-[#fbbf77] dark:hover:bg-[#272b52]"><UserRound size={20} /></button>{showProfile && <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-orange-100 bg-white p-4 shadow-xl dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#faf3eb]"><p className="font-bold">My Profile</p><p className="mt-1 break-all text-sm text-slate-500 dark:text-[#a69ec0]">{currentUser.displayName || currentUser.email || "Signed in"}</p><div className="my-3 border-t border-slate-100 dark:border-[#2e294e]" /><button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 dark:text-rose-300 dark:hover:bg-rose-950/50"><LogOut size={17} /> Logout</button></div>}</div> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setAuthError(""); setShowWelcomeIntro(false); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-orange-200 px-3 py-2.5 text-sm font-semibold text-orange-800 hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">Join as Provider</button><button type="button" onClick={() => openAuth("login")} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_4px_16px_rgba(245,158,11,0.25)]">Login</button></>}
+            {currentUser && accountRole === "provider" && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowProviderDashboard(true); setShowWishlist(false); setShowAdminDashboard(false); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-[#dcc7ae] px-3 py-2 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#38261d]"><Building2 size={15} className="mr-1 inline" /> Provider Dashboard</button>}
+            {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setShowWishlist(false); setShowProviderDashboard(false); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full bg-[#9e531a] px-4 py-2.5 text-sm font-semibold text-[#faf5ed] shadow-sm hover:bg-[#844212] dark:bg-[#b86b43] dark:hover:bg-[#9e531a] dark:shadow-[0_4px_16px_rgba(230,200,138,0.2)]"><span className="mr-1">✿</span> Admin Dashboard</button>}
+            {currentUser && !isAdmin && !adminChecking && <button type="button" onClick={() => setShowMyRequests(true)} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-[#dcc7ae] px-3 py-2 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#38261d]">My Requests{studentRequests.filter((item) => item.status === "Pending").length > 0 ? ` (${studentRequests.filter((item) => item.status === "Pending").length})` : ""}</button>}
+            {currentUser ? <div className="relative"><button type="button" onClick={() => setShowProfile((open) => !open)} aria-label="Open profile menu" aria-expanded={showProfile} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#dcc7ae] bg-[#fffdf9] text-[#3b261c] transition hover:border-[#b86b43] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:bg-[#2c1d16] dark:text-[#faf3e8] dark:hover:border-[#e6c88a] dark:hover:bg-[#38261d]"><UserRound size={20} /></button>{showProfile && <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-4 shadow-xl dark:border-[#4a3327] dark:bg-[#2a1c15] dark:text-[#faf3e8]"><p className="font-bold">My Profile</p><p className="mt-1 break-all text-sm text-[#6e5242] dark:text-[#b89f8b]">{currentUser.displayName || currentUser.email || "Signed in"}</p><div className="my-3 border-t border-[#efe4d4] dark:border-[#463025]" /><button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 dark:text-rose-300 dark:hover:bg-rose-950/50"><LogOut size={17} /> Logout</button></div>}</div> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setAuthError(""); setShowWelcomeIntro(false); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-[#dcc7ae] px-3 py-2.5 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#38261d]">Join as Provider</button><button type="button" onClick={() => openAuth("login")} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full bg-[#9e531a] px-4 py-2.5 text-sm font-semibold text-[#faf5ed] hover:bg-[#844212] dark:bg-[#b86b43] dark:hover:bg-[#9e531a] dark:shadow-[0_4px_16px_rgba(230,200,138,0.2)]">Login</button></>}
           </nav>
           <div className="flex items-center gap-2 md:hidden">
             <ThemeToggle theme={theme} onToggle={toggleTheme} />
-            <button type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-orange-200 bg-white text-orange-800 transition-colors dark:border-[#3e3766] dark:bg-[#191d36] dark:text-[#fbbf77]" aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}>{mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}</button>
+            <button type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#dcc7ae] bg-[#fffdf9] text-[#4a3124] transition-colors dark:border-[#573d2f] dark:bg-[#2c1d16] dark:text-[#e6c88a]" aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}>{mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}</button>
           </div>
         </div>
-        {mobileMenuOpen && <div className="border-t border-orange-100 bg-white px-4 py-3 shadow-lg transition-colors dark:border-[#2e294e] dark:bg-[#141830] md:hidden"><div className="mx-auto grid max-w-7xl grid-cols-2 gap-2">
-          <button type="button" onClick={() => { openStays(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl bg-orange-50 px-3 py-3 text-sm font-semibold text-orange-900 dark:bg-[#222546] dark:text-[#faf3eb]"><Search size={17} /> Explore</button>
-          <button type="button" onClick={() => { openWishlist(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl bg-orange-50 px-3 py-3 text-sm font-semibold text-orange-900 dark:bg-[#222546] dark:text-[#faf3eb]"><Heart size={17} /> Wishlist ({wishlist.length})</button>
-          <a href="#about" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 rounded-2xl bg-orange-50 px-3 py-3 text-sm font-semibold text-orange-900 dark:bg-[#222546] dark:text-[#faf3eb]">About</a>
-          {currentUser && accountRole === "provider" && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowProviderDashboard(true); setShowAdminDashboard(false); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900 dark:border-[#3e3766] dark:text-[#f6d9b8]">Provider Dashboard</button>}
-          {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setMobileMenuOpen(false); setShowProviderDashboard(false); }} className="rounded-2xl bg-orange-700 px-3 py-3 text-sm font-semibold text-white dark:bg-[#d9622b]">✿ Admin Dashboard</button>}
-          {currentUser && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowMyRequests(true); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900 dark:border-[#3e3766] dark:text-[#f6d9b8]">My Requests</button>}
-          {currentUser ? <button type="button" onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl border border-rose-200 px-3 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/60 dark:text-rose-300"><LogOut size={17} /> Logout</button> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setShowWelcomeIntro(false); setMobileMenuOpen(false); }} className="rounded-2xl border border-orange-200 px-3 py-3 text-sm font-semibold text-orange-900 dark:border-[#3e3766] dark:text-[#f6d9b8]">Join as Provider</button><button type="button" onClick={() => { openAuth("login"); setMobileMenuOpen(false); }} className="rounded-2xl bg-orange-700 px-3 py-3 text-sm font-semibold text-white dark:bg-[#d9622b]">Login</button></>}
+        {mobileMenuOpen && <div className="border-t border-[#e8dac8] bg-[#fffdf9] px-4 py-3 shadow-lg transition-colors dark:border-[#463025] dark:bg-[#231711] md:hidden"><div className="mx-auto grid max-w-7xl grid-cols-2 gap-2">
+          <button type="button" onClick={() => { openStays(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl bg-[#f6ede0] px-3 py-3 text-sm font-semibold text-[#3b261c] dark:bg-[#35231b] dark:text-[#faf3e8]"><Search size={17} /> Explore</button>
+          <button type="button" onClick={() => { openWishlist(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl bg-[#f6ede0] px-3 py-3 text-sm font-semibold text-[#3b261c] dark:bg-[#35231b] dark:text-[#faf3e8]"><Heart size={17} /> Wishlist ({wishlist.length})</button>
+          <a href="#about" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 rounded-2xl bg-[#f6ede0] px-3 py-3 text-sm font-semibold text-[#3b261c] dark:bg-[#35231b] dark:text-[#faf3e8]">About</a>
+          {currentUser && accountRole === "provider" && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowProviderDashboard(true); setShowAdminDashboard(false); setMobileMenuOpen(false); }} className="rounded-2xl border border-[#dcc7ae] px-3 py-3 text-sm font-semibold text-[#4a3124] dark:border-[#573d2f] dark:text-[#f0d9a8]">Provider Dashboard</button>}
+          {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setMobileMenuOpen(false); setShowProviderDashboard(false); }} className="rounded-2xl bg-[#9e531a] px-3 py-3 text-sm font-semibold text-[#faf5ed] dark:bg-[#b86b43]">✿ Admin Dashboard</button>}
+          {currentUser && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowMyRequests(true); setMobileMenuOpen(false); }} className="rounded-2xl border border-[#dcc7ae] px-3 py-3 text-sm font-semibold text-[#4a3124] dark:border-[#573d2f] dark:text-[#f0d9a8]">My Requests</button>}
+          {currentUser ? <button type="button" onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-2xl border border-rose-200 px-3 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/60 dark:text-rose-300"><LogOut size={17} /> Logout</button> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setShowWelcomeIntro(false); setMobileMenuOpen(false); }} className="rounded-2xl border border-[#dcc7ae] px-3 py-3 text-sm font-semibold text-[#4a3124] dark:border-[#573d2f] dark:text-[#f0d9a8]">Join as Provider</button><button type="button" onClick={() => { openAuth("login"); setMobileMenuOpen(false); }} className="rounded-2xl bg-[#9e531a] px-3 py-3 text-sm font-semibold text-[#faf5ed] dark:bg-[#b86b43]">Login</button></>}
         </div></div>}
       </header>
 
       {showMyRequests && currentUser && !isAdmin && (
-        <div className={`modal-backdrop fixed inset-0 z-80 flex items-center justify-center bg-stone-900/50 p-4 dark:bg-black/65 ${closingModal === "requests" ? "is-closing" : ""}`} onClick={() => closeWithAnimation("requests", () => setShowMyRequests(false))}>
-          <section role="dialog" aria-modal="true" aria-label="My visit requests" className={`modal-panel max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-[#fffaf5] p-5 shadow-2xl sm:p-7 dark:border dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#faf3eb] ${closingModal === "requests" ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}>
+        <div className={`modal-backdrop fixed inset-0 z-80 flex items-center justify-center bg-[#221610]/55 p-4 dark:bg-[#0f0906]/75 ${closingModal === "requests" ? "is-closing" : ""}`} onClick={() => closeWithAnimation("requests", () => setShowMyRequests(false))}>
+          <section role="dialog" aria-modal="true" aria-label="My visit requests" className={`modal-panel max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-[#faf5ed] p-5 shadow-2xl sm:p-7 dark:border dark:border-[#4a3327] dark:bg-[#2a1c15] dark:text-[#faf3e8] ${closingModal === "requests" ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}>
             <div className="mb-5 flex items-start justify-between gap-3">
-              <div><p className="text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-[#fbbf77]">StayHunt</p><h2 className="mt-1 text-2xl font-extrabold">My Visit Requests</h2><p className="mt-1 text-sm text-stone-600 dark:text-[#cfc7de]">Track the status of your property visit requests.</p></div>
-              <button type="button" onClick={() => closeWithAnimation("requests", () => setShowMyRequests(false))} aria-label="Close requests" className="rounded-full p-2 hover:bg-orange-100 dark:hover:bg-[#272b52]"><X size={20} /></button>
+              <div><p className="text-xs font-bold uppercase tracking-widest text-[#9e531a] dark:text-[#e6c88a]">StayHunt</p><h2 className="mt-1 text-2xl font-extrabold">My Visit Requests</h2><p className="mt-1 text-sm text-[#5a3e2e] dark:text-[#decbb8]">Track the status of your property visit requests.</p></div>
+              <button type="button" onClick={() => closeWithAnimation("requests", () => setShowMyRequests(false))} aria-label="Close requests" className="rounded-full p-2 hover:bg-[#efe2d0] dark:hover:bg-[#38261d]"><X size={20} /></button>
             </div>
             {studentRequests.length === 0 ? (
-              <div className="rounded-2xl border border-orange-100 bg-white p-8 text-center dark:border-[#342e57] dark:bg-[#222546]"><CalendarDays className="mx-auto mb-3 text-orange-700 dark:text-[#fbbf77]" size={30} /><p className="font-bold">No visit requests yet</p><p className="mt-1 text-sm text-stone-600 dark:text-[#cfc7de]">Your submitted visit requests will appear here.</p></div>
+              <div className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-8 text-center dark:border-[#4a3327] dark:bg-[#35231b]"><CalendarDays className="mx-auto mb-3 text-[#9e531a] dark:text-[#e6c88a]" size={30} /><p className="font-bold">No visit requests yet</p><p className="mt-1 text-sm text-[#5a3e2e] dark:text-[#decbb8]">Your submitted visit requests will appear here.</p></div>
             ) : (
               <div className="space-y-3">{studentRequests.map((request) => (
-                <article key={request.id} className="rounded-2xl border border-orange-100 bg-white p-4 dark:border-[#342e57] dark:bg-[#222546]">
-                  <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold text-stone-800 dark:text-[#faf3eb]">{request.listingName || "Stay visit"}</h3><p className="mt-1 text-sm text-stone-500 dark:text-[#a69ec0]">Preferred date: {request.visitDate || "Not specified"}</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${request.status === "Accepted" ? "bg-green-50 text-green-700 dark:bg-emerald-950/60 dark:text-emerald-300" : request.status === "Rejected" ? "bg-red-50 text-red-700 dark:bg-rose-950/60 dark:text-rose-300" : "bg-orange-50 text-orange-800 dark:bg-[#2e2b54] dark:text-[#fbbf77]"}`}>{request.status === "Accepted" ? "✓ Accepted" : request.status === "Rejected" ? "♡ Rejected" : request.status === "Archived" ? "Archived" : "◷ Pending"}</span></div>
+                <article key={request.id} className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-4 dark:border-[#4a3327] dark:bg-[#35231b]">
+                  <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold text-[#221610] dark:text-[#faf3e8]">{request.listingName || "Stay visit"}</h3><p className="mt-1 text-sm text-[#6e5242] dark:text-[#b89f8b]">Preferred date: {request.visitDate || "Not specified"}</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${request.status === "Accepted" ? "bg-green-50 text-green-700 dark:bg-emerald-950/60 dark:text-emerald-300" : request.status === "Rejected" ? "bg-red-50 text-red-700 dark:bg-rose-950/60 dark:text-rose-300" : "bg-[#f4ebdf] text-[#7f3f10] dark:bg-[#462f23] dark:text-[#f0d9a8]"}`}>{request.status === "Accepted" ? "✓ Accepted" : request.status === "Rejected" ? "♡ Rejected" : request.status === "Archived" ? "Archived" : "◷ Pending"}</span></div>
                   {request.status === "Accepted" && <p className="mt-3 inline-flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-300"><CheckCircle2 size={17} /> Your visit request has been accepted.</p>}
                   {request.status === "Rejected" && <p className="mt-3 text-sm text-red-700 dark:text-rose-300">Your visit request was not accepted. You can explore other stays.</p>}
-                  {request.status === "Archived" && <p className="mt-3 text-sm text-stone-600 dark:text-[#cfc7de]">This request has been archived by the admin. Its record is safely retained.</p>}
-                  {request.status === "Closed" && <p className="mt-3 text-sm text-stone-600 dark:text-[#cfc7de]">You closed this request.</p>}
-                  {(!request.status || request.status === "Pending") && <p className="mt-3 inline-flex items-center gap-2 text-sm text-stone-600 dark:text-[#cfc7de]"><Clock3 size={16} /> Your request is waiting for admin review.</p>}
-                  {(request.status === "Accepted" || request.status === "Rejected" || request.status === "Archived") && <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => closeStudentRequest(request.id)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50 dark:border-[#443c70] dark:text-[#f6d9b8] dark:hover:bg-[#2a2e58]">Close</button><button type="button" onClick={() => deleteStudentRequest(request.id)} className="rounded-full border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-300 dark:hover:bg-rose-950/40">Delete</button></div>}
+                  {request.status === "Archived" && <p className="mt-3 text-sm text-[#5a3e2e] dark:text-[#decbb8]">This request has been archived by the admin. Its record is safely retained.</p>}
+                  {request.status === "Closed" && <p className="mt-3 text-sm text-[#5a3e2e] dark:text-[#decbb8]">You closed this request.</p>}
+                  {(!request.status || request.status === "Pending") && <p className="mt-3 inline-flex items-center gap-2 text-sm text-[#5a3e2e] dark:text-[#decbb8]"><Clock3 size={16} /> Your request is waiting for admin review.</p>}
+                  {(request.status === "Accepted" || request.status === "Rejected" || request.status === "Archived") && <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => closeStudentRequest(request.id)} className="rounded-full border border-[#dcc7ae] px-4 py-2 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#422c22]">Close</button><button type="button" onClick={() => deleteStudentRequest(request.id)} className="rounded-full border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-300 dark:hover:bg-rose-950/40">Delete</button></div>}
                   {request.status === "Closed" && <button type="button" onClick={() => deleteStudentRequest(request.id)} className="mt-4 rounded-full border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-300 dark:hover:bg-rose-950/40">Delete permanently</button>}
                 </article>
               ))}</div>
@@ -1269,75 +1269,75 @@ function App() {
       )}
 
       {showProviderDashboard && currentUser && accountRole === "provider" && !isAdmin && (
-        <section className="fixed inset-0 z-70 overflow-y-auto bg-[#fffaf5] transition-colors duration-300 dark:bg-[#0f1326] dark:text-[#faf3eb]">
-          <div className="sticky top-0 z-10 border-b border-orange-100 bg-white/95 backdrop-blur transition-colors dark:border-[#2e294e] dark:bg-[#141830]/95">
+        <section className="fixed inset-0 z-70 overflow-y-auto bg-[#faf5ed] transition-colors duration-300 dark:bg-[#1c120e] dark:text-[#faf3e8]">
+          <div className="sticky top-0 z-10 border-b border-[#e8dac8] bg-[#fffdf9]/95 backdrop-blur transition-colors dark:border-[#463025] dark:bg-[#231711]/95">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
-              <div><p className="text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-[#fbbf77]">StayHunt Partner</p><h1 className="text-xl font-extrabold sm:text-2xl">Accommodation Provider</h1></div>
-              <button type="button" onClick={() => setShowProviderDashboard(false)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">Back to website</button>
+              <div><p className="text-xs font-bold uppercase tracking-widest text-[#9e531a] dark:text-[#e6c88a]">StayHunt Partner</p><h1 className="text-xl font-extrabold sm:text-2xl">Accommodation Provider</h1></div>
+              <button type="button" onClick={() => setShowProviderDashboard(false)} className="rounded-full border border-[#dcc7ae] px-4 py-2 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#38261d]">Back to website</button>
             </div>
           </div>
           <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[.9fr_1.1fr]">
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl border border-orange-100 bg-white p-4 dark:border-[#342e57] dark:bg-[#191d36]"><p className="text-sm text-stone-500 dark:text-[#a69ec0]">My listings</p><p className="mt-1 text-3xl font-extrabold text-orange-800 dark:text-[#fbbf77]">{providerListings.length}</p></div>
-                <div className="rounded-2xl border border-orange-100 bg-white p-4 dark:border-[#342e57] dark:bg-[#191d36]"><p className="text-sm text-stone-500 dark:text-[#a69ec0]">Awaiting approval</p><p className="mt-1 text-3xl font-extrabold text-orange-800 dark:text-[#fbbf77]">{providerListings.filter((item) => item.status === "Pending").length}</p></div>
+                <div className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-4 dark:border-[#4a3327] dark:bg-[#2a1c15]"><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">My listings</p><p className="mt-1 text-3xl font-extrabold text-[#9e531a] dark:text-[#e6c88a]">{providerListings.length}</p></div>
+                <div className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-4 dark:border-[#4a3327] dark:bg-[#2a1c15]"><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">Awaiting approval</p><p className="mt-1 text-3xl font-extrabold text-[#9e531a] dark:text-[#e6c88a]">{providerListings.filter((item) => item.status === "Pending").length}</p></div>
               </div>
-              <form onSubmit={createProviderListing} className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm dark:border-[#342e57] dark:bg-[#191d36]">
-                <p className="text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-[#fbbf77]">Add your property</p><h2 className="mt-1 text-xl font-extrabold">Create an accommodation listing</h2>
+              <form onSubmit={createProviderListing} className="rounded-3xl border border-[#e8dac8] bg-[#fffdf9] p-5 shadow-sm dark:border-[#4a3327] dark:bg-[#2a1c15]">
+                <p className="text-xs font-bold uppercase tracking-widest text-[#9e531a] dark:text-[#e6c88a]">Add your property</p><h2 className="mt-1 text-xl font-extrabold">Create an accommodation listing</h2>
                 <div className="mt-4 space-y-3">
-                  <label className="block text-sm font-semibold">Property / PG name<input required name="name" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="e.g. Sunrise Girls PG" /></label>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">Location<input required name="location" defaultValue="Palampur" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label><label className="block text-sm font-semibold">Monthly rent (₹)<input required name="rent" type="number" min="1" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label></div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">Accommodation type<select name="type" className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option>Girls PG</option><option>Boys PG</option><option>Private Room</option><option>Shared Room</option><option>Hostel</option></select></label><label className="block text-sm font-semibold">Beds in room<input name="beds" type="number" min="1" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="e.g. 2" /></label></div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">Nearby institution<input name="institution" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="College / university name" /></label><label className="block text-sm font-semibold">Bathroom<select name="bathroom" className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option value="Attached">Attached</option><option value="Common">Common</option></select></label></div>
-                  <label className="block text-sm font-semibold">Main photo URL<input name="image" type="url" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="https://..." /></label>
-                  <label className="block text-sm font-semibold">More photo URLs (one per line)<textarea name="images" rows="2" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Room, kitchen, washroom photos..." /></label>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">Furnishing<select name="furnished" className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option value="">Select</option><option>Fully furnished</option><option>Semi-furnished</option><option>Unfurnished</option></select></label><label className="block text-sm font-semibold">Meals<select name="meals" className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option value="">Not specified</option><option>Available</option><option>Not included</option></select></label></div>
-                  <div className="rounded-2xl border border-orange-100 bg-[#fffaf5] p-3.5 dark:border-[#3a3361] dark:bg-[#222546]">
-                    <label className="block text-sm font-semibold text-stone-800 dark:text-[#faf3eb]">Furnished With (room furniture only)
-                      <input name="furnitureDetails" value={providerFurniture} onChange={(e) => setProviderFurniture(e.target.value)} className="mt-1.5 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Bed, Mattress, Wardrobe, Study Table, Chair" />
+                  <label className="block text-sm font-semibold">Property / PG name<input required name="name" className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="e.g. Sunrise Girls PG" /></label>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">Location<input required name="location" defaultValue="Palampur" className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" /></label><label className="block text-sm font-semibold">Monthly rent (₹)<input required name="rent" type="number" min="1" className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" /></label></div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">Accommodation type<select name="type" className="mt-1 w-full rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]"><option>Girls PG</option><option>Boys PG</option><option>Private Room</option><option>Shared Room</option><option>Hostel</option></select></label><label className="block text-sm font-semibold">Beds in room<input name="beds" type="number" min="1" className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="e.g. 2" /></label></div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">Nearby institution<input name="institution" className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="College / university name" /></label><label className="block text-sm font-semibold">Bathroom<select name="bathroom" className="mt-1 w-full rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]"><option value="Attached">Attached</option><option value="Common">Common</option></select></label></div>
+                  <label className="block text-sm font-semibold">Main photo URL<input name="image" type="url" className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="https://..." /></label>
+                  <label className="block text-sm font-semibold">More photo URLs (one per line)<textarea name="images" rows="2" className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="Room, kitchen, washroom photos..." /></label>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">Furnishing<select name="furnished" className="mt-1 w-full rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]"><option value="">Select</option><option>Fully furnished</option><option>Semi-furnished</option><option>Unfurnished</option></select></label><label className="block text-sm font-semibold">Meals<select name="meals" className="mt-1 w-full rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]"><option value="">Not specified</option><option>Available</option><option>Not included</option></select></label></div>
+                  <div className="rounded-2xl border border-[#e8dac8] bg-[#faf5ed] p-3.5 dark:border-[#573d2f] dark:bg-[#35231b]">
+                    <label className="block text-sm font-semibold text-[#221610] dark:text-[#faf3e8]">Furnished With (room furniture only)
+                      <input name="furnitureDetails" value={providerFurniture} onChange={(e) => setProviderFurniture(e.target.value)} className="mt-1.5 w-full rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="Bed, Mattress, Wardrobe, Study Table, Chair" />
                     </label>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {FURNITURE_SUGGESTIONS.map((item) => (
-                        <button key={`prov-furn-${item}`} type="button" onClick={() => setProviderFurniture((prev) => toggleTagInCsv(prev, item))} className={`compact-dot rounded-full border px-2.5 py-1 text-xs font-semibold transition ${hasCsvTag(providerFurniture, item) ? "border-orange-600 bg-orange-600 text-white dark:border-[#ea743d] dark:bg-[#d9622b]" : "border-orange-200 bg-white text-stone-700 hover:bg-orange-50 dark:border-[#423b6b] dark:bg-[#191d36] dark:text-[#e5ddf0] dark:hover:bg-[#2a2e56]"}`}>{item}</button>
+                        <button key={`prov-furn-${item}`} type="button" onClick={() => setProviderFurniture((prev) => toggleTagInCsv(prev, item))} className={`compact-dot rounded-full border px-2.5 py-1 text-xs font-semibold transition ${hasCsvTag(providerFurniture, item) ? "border-[#9e531a] bg-[#9e531a] text-[#faf5ed] dark:border-[#b86b43] dark:bg-[#b86b43]" : "border-[#dcc7ae] bg-[#fffdf9] text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:bg-[#2a1c15] dark:text-[#decbb8] dark:hover:bg-[#3a271d]"}`}>{item}</button>
                       ))}
                     </div>
                   </div>
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-[#383a5c] dark:bg-[#1e2242]">
-                    <label className="block text-sm font-semibold text-stone-800 dark:text-[#faf3eb]">Facilities &amp; Amenities
-                      <input name="facilities" value={providerFacilities} onChange={(e) => setProviderFacilities(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Wi-Fi, Parking, Separate Kitchen, Laundry, Power Backup" />
+                  <div className="rounded-2xl border border-[#e2d4c2] bg-[#f5ede2]/80 p-3.5 dark:border-[#523b2e] dark:bg-[#2f2018]">
+                    <label className="block text-sm font-semibold text-[#221610] dark:text-[#faf3e8]">Facilities &amp; Amenities
+                      <input name="facilities" value={providerFacilities} onChange={(e) => setProviderFacilities(e.target.value)} className="mt-1.5 w-full rounded-xl border border-[#e2d4c2] bg-[#fffdf9] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="Wi-Fi, Parking, Separate Kitchen, Laundry, Power Backup" />
                     </label>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {FACILITY_SUGGESTIONS.map((item) => (
-                        <button key={`prov-fac-${item}`} type="button" onClick={() => setProviderFacilities((prev) => toggleTagInCsv(prev, item))} className={`compact-dot rounded-full border px-2.5 py-1 text-xs font-semibold transition ${hasCsvTag(providerFacilities, item) ? "border-stone-800 bg-stone-800 text-white dark:border-[#fbbf77] dark:bg-[#fbbf77] dark:text-[#141830]" : "border-slate-200 bg-white text-stone-700 hover:bg-slate-100 dark:border-[#423b6b] dark:bg-[#191d36] dark:text-[#e5ddf0] dark:hover:bg-[#2a2e56]"}`}>{item}</button>
+                        <button key={`prov-fac-${item}`} type="button" onClick={() => setProviderFacilities((prev) => toggleTagInCsv(prev, item))} className={`compact-dot rounded-full border px-2.5 py-1 text-xs font-semibold transition ${hasCsvTag(providerFacilities, item) ? "border-[#3b261c] bg-[#3b261c] text-[#faf5ed] dark:border-[#e6c88a] dark:bg-[#e6c88a] dark:text-[#221610]" : "border-[#dcc7ae] bg-[#fffdf9] text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:bg-[#2a1c15] dark:text-[#decbb8] dark:hover:bg-[#3a271d]"}`}>{item}</button>
                       ))}
                     </div>
                   </div>
-                  <label className="block text-sm font-semibold">Description<textarea name="description" rows="3" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label>
-                  <button disabled={providerSaving} className="w-full rounded-xl bg-orange-700 px-4 py-3 font-bold text-white hover:bg-orange-800 disabled:opacity-60 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]">{providerSaving ? "Submitting..." : "Submit for admin approval"}</button>
+                  <label className="block text-sm font-semibold">Description<textarea name="description" rows="3" className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" /></label>
+                  <button disabled={providerSaving} className="w-full rounded-xl bg-[#9e531a] px-4 py-3 font-bold text-[#faf5ed] hover:bg-[#844212] disabled:opacity-60 dark:bg-[#b86b43] dark:hover:bg-[#9e531a]">{providerSaving ? "Submitting..." : "Submit for admin approval"}</button>
                 </div>
               </form>
-              {providerMessage && <p role="status" className="rounded-xl border border-orange-200 bg-white p-3 text-sm text-stone-700 dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#cfc7de]">{providerMessage}</p>}
+              {providerMessage && <p role="status" className="rounded-xl border border-[#dcc7ae] bg-[#fffdf9] p-3 text-sm text-[#4a3124] dark:border-[#4a3327] dark:bg-[#2a1c15] dark:text-[#decbb8]">{providerMessage}</p>}
             </div>
-            <div className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm dark:border-[#342e57] dark:bg-[#191d36]">
-              <h2 className="text-xl font-extrabold">My accommodation listings</h2><p className="mt-1 text-sm text-stone-500 dark:text-[#a69ec0]">Listings are published after administrator approval.</p>
-              <div className="mt-4 space-y-3">{providerListings.length === 0 ? <div className="rounded-2xl bg-orange-50 p-7 text-center dark:bg-[#222546]"><Building2 className="mx-auto mb-2 text-orange-700 dark:text-[#fbbf77]" size={30}/><p className="font-bold">Your first stay starts here</p><p className="mt-1 text-sm text-stone-600 dark:text-[#cfc7de]">Add your property using the form.</p></div> : providerListings.map((item) => {
+            <div className="rounded-3xl border border-[#e8dac8] bg-[#fffdf9] p-5 shadow-sm dark:border-[#4a3327] dark:bg-[#2a1c15]">
+              <h2 className="text-xl font-extrabold">My accommodation listings</h2><p className="mt-1 text-sm text-[#6e5242] dark:text-[#b89f8b]">Listings are published after administrator approval.</p>
+              <div className="mt-4 space-y-3">{providerListings.length === 0 ? <div className="rounded-2xl bg-[#f6ede0] p-7 text-center dark:bg-[#35231b]"><Building2 className="mx-auto mb-2 text-[#9e531a] dark:text-[#e6c88a]" size={30}/><p className="font-bold">Your first stay starts here</p><p className="mt-1 text-sm text-[#5a3e2e] dark:text-[#decbb8]">Add your property using the form.</p></div> : providerListings.map((item) => {
                 const { furnitureItems, facilityItems } = splitFurnishingAndFacilities(item);
                 return (
-                  <article key={item.id} className="rounded-2xl border border-orange-100 p-4 dark:border-[#342e57] dark:bg-[#222546]">
+                  <article key={item.id} className="rounded-2xl border border-[#e8dac8] p-4 dark:border-[#4a3327] dark:bg-[#35231b]">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <h3 className="wrap-break-word font-bold">{item.name}</h3>
-                        <p className="mt-1 text-sm text-stone-500 dark:text-[#a69ec0]">{item.location} · ₹{Number(item.rent || 0).toLocaleString("en-IN")} / month</p>
+                        <p className="mt-1 text-sm text-[#6e5242] dark:text-[#b89f8b]">{item.location} · ₹{Number(item.rent || 0).toLocaleString("en-IN")} / month</p>
                       </div>
-                      <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${item.status === "Approved" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" : item.status === "Rejected" ? "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300" : "bg-orange-50 text-orange-800 dark:bg-[#2e2b54] dark:text-[#fbbf77]"}`}>{item.status || "Pending review"}</span>
+                      <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${item.status === "Approved" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" : item.status === "Rejected" ? "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300" : "bg-[#f4ebdf] text-[#7f3f10] dark:bg-[#462f23] dark:text-[#f0d9a8]"}`}>{item.status || "Pending review"}</span>
                     </div>
                     {(furnitureItems.length > 0 || facilityItems.length > 0) && (
-                      <div className="mt-3 space-y-2 border-t border-orange-50 pt-3 dark:border-[#342e57]">
-                        {furnitureItems.length > 0 && <p className="text-xs text-stone-600 dark:text-[#cfc7de]"><strong className="text-orange-800 dark:text-[#fbbf77]">Furnished With:</strong> {furnitureItems.join(", ")}</p>}
-                        {facilityItems.length > 0 && <p className="text-xs text-stone-600 dark:text-[#cfc7de]"><strong className="text-slate-700 dark:text-[#e9e2f2]">Facilities:</strong> {facilityItems.join(", ")}</p>}
+                      <div className="mt-3 space-y-2 border-t border-[#efe4d4] pt-3 dark:border-[#4a3327]">
+                        {furnitureItems.length > 0 && <p className="text-xs text-[#5a3e2e] dark:text-[#decbb8]"><strong className="text-[#9e531a] dark:text-[#e6c88a]">Furnished With:</strong> {furnitureItems.join(", ")}</p>}
+                        {facilityItems.length > 0 && <p className="text-xs text-[#5a3e2e] dark:text-[#decbb8]"><strong className="text-[#3b261c] dark:text-[#faf3e8]">Facilities:</strong> {facilityItems.join(", ")}</p>}
                       </div>
                     )}
-                    <label className="mt-3 block text-sm font-semibold">Availability<select value={item.availability || "Available"} onChange={(event) => updateProviderAvailability(item.id, event.target.value)} className="mt-1 rounded-xl border border-orange-100 bg-white px-3 py-2 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option>Available</option><option>Full</option></select></label>
+                    <label className="mt-3 block text-sm font-semibold">Availability<select value={item.availability || "Available"} onChange={(event) => updateProviderAvailability(item.id, event.target.value)} className="mt-1 rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3 py-2 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]"><option>Available</option><option>Full</option></select></label>
                   </article>
                 );
               })}</div>
@@ -1347,95 +1347,95 @@ function App() {
       )}
 
       {showAdminDashboard && isAdmin && (
-        <section className="fixed inset-0 z-70 overflow-y-auto bg-[#fffaf5] transition-colors duration-300 dark:bg-[#0f1326] dark:text-[#faf3eb]">
-          <div className="sticky top-0 z-10 border-b border-orange-100 bg-white/95 backdrop-blur transition-colors dark:border-[#2e294e] dark:bg-[#141830]/95">
+        <section className="fixed inset-0 z-70 overflow-y-auto bg-[#faf5ed] transition-colors duration-300 dark:bg-[#1c120e] dark:text-[#faf3e8]">
+          <div className="sticky top-0 z-10 border-b border-[#e8dac8] bg-[#fffdf9]/95 backdrop-blur transition-colors dark:border-[#463025] dark:bg-[#231711]/95">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-[#fbbf77]">StayHunt</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-[#9e531a] dark:text-[#e6c88a]">StayHunt</p>
                 <h1 className="text-xl font-extrabold sm:text-2xl">Admin Dashboard</h1>
               </div>
-              <button type="button" onClick={() => setShowAdminDashboard(false)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">Back to website</button>
+              <button type="button" onClick={() => setShowAdminDashboard(false)} className="rounded-full border border-[#dcc7ae] px-4 py-2 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#38261d]">Back to website</button>
             </div>
           </div>
           <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
             <div className="mb-6 flex flex-wrap gap-2">
               {[{id:"overview",label:"Overview"},{id:"listings",label:"Manage Listings"},{id:"requests",label:"Visit Requests"}].map((tab) => (
-                <button key={tab.id} type="button" onClick={() => { setAdminTab(tab.id); setAdminMessage(""); }} className={`rounded-full px-4 py-2 text-sm font-semibold ${adminTab === tab.id ? "bg-orange-700 text-white dark:bg-[#d9622b]" : "border border-orange-200 bg-white text-stone-700 hover:bg-orange-50 dark:border-[#3e3766] dark:bg-[#191d36] dark:text-[#e9e2f2] dark:hover:bg-[#23264a]"}`}>{tab.label}</button>
+                <button key={tab.id} type="button" onClick={() => { setAdminTab(tab.id); setAdminMessage(""); }} className={`rounded-full px-4 py-2 text-sm font-semibold ${adminTab === tab.id ? "bg-[#9e531a] text-[#faf5ed] dark:bg-[#b86b43]" : "border border-[#dcc7ae] bg-[#fffdf9] text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:bg-[#2a1c15] dark:text-[#decbb8] dark:hover:bg-[#38261d]"}`}>{tab.label}</button>
               ))}
             </div>
-            {adminMessage && <p role="status" className="mb-5 rounded-xl border border-orange-200 bg-white p-3 text-sm text-stone-700 dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#cfc7de]">{adminMessage}</p>}
+            {adminMessage && <p role="status" className="mb-5 rounded-xl border border-[#dcc7ae] bg-[#fffdf9] p-3 text-sm text-[#4a3124] dark:border-[#4a3327] dark:bg-[#2a1c15] dark:text-[#decbb8]">{adminMessage}</p>}
 
             {adminTab === "overview" && (
               <div>
                 <h2 className="mb-5 text-2xl font-extrabold">Dashboard overview</h2>
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <div className="rounded-2xl border border-orange-100 bg-white p-5 dark:border-[#342e57] dark:bg-[#191d36]"><p className="text-sm text-stone-500 dark:text-[#a69ec0]">Total listings</p><p className="mt-2 text-3xl font-extrabold text-orange-800 dark:text-[#fbbf77]">{stays.length}</p></div>
-                  <div className="rounded-2xl border border-orange-100 bg-white p-5 dark:border-[#342e57] dark:bg-[#191d36]"><p className="text-sm text-stone-500 dark:text-[#a69ec0]">Available listings</p><p className="mt-2 text-3xl font-extrabold text-orange-800 dark:text-[#fbbf77]">{stays.filter((item) => String(item.availability || "Available").toLowerCase() === "available").length}</p></div>
-                  <div className="rounded-2xl border border-orange-100 bg-white p-5 dark:border-[#342e57] dark:bg-[#191d36]"><p className="text-sm text-stone-500 dark:text-[#a69ec0]">Pending visit requests</p><p className="mt-2 text-3xl font-extrabold text-orange-800 dark:text-[#fbbf77]">{visitRequests.filter((item) => item.status === "Pending").length}</p></div>
+                  <div className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]"><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">Total listings</p><p className="mt-2 text-3xl font-extrabold text-[#9e531a] dark:text-[#e6c88a]">{stays.length}</p></div>
+                  <div className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]"><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">Available listings</p><p className="mt-2 text-3xl font-extrabold text-[#9e531a] dark:text-[#e6c88a]">{stays.filter((item) => String(item.availability || "Available").toLowerCase() === "available").length}</p></div>
+                  <div className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]"><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">Pending visit requests</p><p className="mt-2 text-3xl font-extrabold text-[#9e531a] dark:text-[#e6c88a]">{visitRequests.filter((item) => item.status === "Pending").length}</p></div>
                 </div>
-                <div className="mt-6 rounded-2xl border border-orange-100 bg-white p-5 dark:border-[#342e57] dark:bg-[#191d36]"><h3 className="font-bold">Quick note</h3><p className="mt-2 text-sm leading-6 text-stone-600 dark:text-[#cfc7de]">Use Manage Listings to add or update accommodation details. Visit requests submitted by signed-in students will appear in the Visit Requests section.</p></div>
+                <div className="mt-6 rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]"><h3 className="font-bold">Quick note</h3><p className="mt-2 text-sm leading-6 text-[#5a3e2e] dark:text-[#decbb8]">Use Manage Listings to add or update accommodation details. Visit requests submitted by signed-in students will appear in the Visit Requests section.</p></div>
               </div>
             )}
 
             {adminTab === "listings" && (
               <div className="space-y-6">
-                <section className="rounded-2xl border border-orange-100 bg-white p-5 dark:border-[#342e57] dark:bg-[#191d36]">
-                  <div className="mb-4 flex items-center gap-2"><ShieldCheck className="text-orange-700 dark:text-[#fbbf77]" /><h2 className="text-xl font-extrabold">Provider submissions awaiting review</h2></div>
-                  {stays.filter((item) => item.status === "Pending").length === 0 ? <p className="text-sm text-stone-500 dark:text-[#a69ec0]">No pending provider listings right now.</p> : <div className="grid gap-3 md:grid-cols-2">{stays.filter((item) => item.status === "Pending").map((item) => <article key={item.id} className="rounded-xl border border-orange-100 bg-[#fffaf5] p-4 dark:border-[#3a3361] dark:bg-[#222546]"><h3 className="font-bold">{item.name || "New accommodation"}</h3><p className="mt-1 text-sm text-stone-600 dark:text-[#cfc7de]">{item.location} · ₹{Number(item.rent || 0).toLocaleString("en-IN")} / month</p><p className="mt-1 text-xs text-stone-500 dark:text-[#a69ec0]">Provider: {item.ownerEmail || "Email not available"}</p><div className="mt-3 flex gap-2"><button type="button" onClick={() => reviewProviderListing(item.id, "Approved")} className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Approve</button><button type="button" onClick={() => reviewProviderListing(item.id, "Rejected")} className="rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reject</button></div></article>)}</div>}
+                <section className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]">
+                  <div className="mb-4 flex items-center gap-2"><ShieldCheck className="text-[#9e531a] dark:text-[#e6c88a]" /><h2 className="text-xl font-extrabold">Provider submissions awaiting review</h2></div>
+                  {stays.filter((item) => item.status === "Pending").length === 0 ? <p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">No pending provider listings right now.</p> : <div className="grid gap-3 md:grid-cols-2">{stays.filter((item) => item.status === "Pending").map((item) => <article key={item.id} className="rounded-xl border border-[#e8dac8] bg-[#faf5ed] p-4 dark:border-[#573d2f] dark:bg-[#35231b]"><h3 className="font-bold">{item.name || "New accommodation"}</h3><p className="mt-1 text-sm text-[#5a3e2e] dark:text-[#decbb8]">{item.location} · ₹{Number(item.rent || 0).toLocaleString("en-IN")} / month</p><p className="mt-1 text-xs text-[#6e5242] dark:text-[#b89f8b]">Provider: {item.ownerEmail || "Email not available"}</p><div className="mt-3 flex gap-2"><button type="button" onClick={() => reviewProviderListing(item.id, "Approved")} className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Approve</button><button type="button" onClick={() => reviewProviderListing(item.id, "Rejected")} className="rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reject</button></div></article>)}</div>}
                 </section>
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-                <form onSubmit={saveListing} className="rounded-2xl border border-orange-100 bg-white p-5 dark:border-[#342e57] dark:bg-[#191d36]">
-                  <div className="mb-4 flex items-center justify-between gap-2"><h2 className="text-xl font-extrabold">{editingListingId ? "Edit listing" : "Add a listing"}</h2>{editingListingId && <button type="button" onClick={resetListingForm} className="text-sm font-semibold text-orange-700 dark:text-[#fbbf77]">Cancel edit</button>}</div>
+                <form onSubmit={saveListing} className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]">
+                  <div className="mb-4 flex items-center justify-between gap-2"><h2 className="text-xl font-extrabold">{editingListingId ? "Edit listing" : "Add a listing"}</h2>{editingListingId && <button type="button" onClick={resetListingForm} className="text-sm font-semibold text-[#9e531a] dark:text-[#e6c88a]">Cancel edit</button>}</div>
                   <div className="space-y-3">
-                    <label className="block text-sm font-semibold">Property name<input required value={listingForm.name} onChange={(e) => setListingForm({...listingForm,name:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="e.g. Katoch Girls PG" /></label>
+                    <label className="block text-sm font-semibold">Property name<input required value={listingForm.name} onChange={(e) => setListingForm({...listingForm,name:e.target.value})} className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="e.g. Katoch Girls PG" /></label>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="block text-sm font-semibold">Location<input required value={listingForm.location} onChange={(e) => setListingForm({...listingForm,location:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label>
-                      <label className="block text-sm font-semibold">Monthly rent<input required type="number" min="0" value={listingForm.rent} onChange={(e) => setListingForm({...listingForm,rent:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label>
+                      <label className="block text-sm font-semibold">Location<input required value={listingForm.location} onChange={(e) => setListingForm({...listingForm,location:e.target.value})} className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" /></label>
+                      <label className="block text-sm font-semibold">Monthly rent<input required type="number" min="0" value={listingForm.rent} onChange={(e) => setListingForm({...listingForm,rent:e.target.value})} className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" /></label>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="block text-sm font-semibold">Room type<select value={listingForm.type} onChange={(e) => setListingForm({...listingForm,type:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option>Girls PG</option><option>Boys PG</option><option>Private Room</option><option>Shared Room</option><option>Hostel</option></select></label>
-                      <label className="block text-sm font-semibold">Availability<select value={listingForm.availability} onChange={(e) => setListingForm({...listingForm,availability:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option>Available</option><option>Full</option></select></label>
+                      <label className="block text-sm font-semibold">Room type<select value={listingForm.type} onChange={(e) => setListingForm({...listingForm,type:e.target.value})} className="mt-1 w-full rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]"><option>Girls PG</option><option>Boys PG</option><option>Private Room</option><option>Shared Room</option><option>Hostel</option></select></label>
+                      <label className="block text-sm font-semibold">Availability<select value={listingForm.availability} onChange={(e) => setListingForm({...listingForm,availability:e.target.value})} className="mt-1 w-full rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]"><option>Available</option><option>Full</option></select></label>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="block text-sm font-semibold">Institution<input value={listingForm.institution} onChange={(e) => setListingForm({...listingForm,institution:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label>
-                      <label className="block text-sm font-semibold">Bathroom<select value={listingForm.bathroom} onChange={(e) => setListingForm({...listingForm,bathroom:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option value="Attached">Attached</option><option value="Common">Common</option></select></label>
+                      <label className="block text-sm font-semibold">Institution<input value={listingForm.institution} onChange={(e) => setListingForm({...listingForm,institution:e.target.value})} className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" /></label>
+                      <label className="block text-sm font-semibold">Bathroom<select value={listingForm.bathroom} onChange={(e) => setListingForm({...listingForm,bathroom:e.target.value})} className="mt-1 w-full rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]"><option value="Attached">Attached</option><option value="Common">Common</option></select></label>
                     </div>
-                    <label className="block text-sm font-semibold">Main image URL<input value={listingForm.image} onChange={(e) => setListingForm({...listingForm,image:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="https://..." /></label>
-                    <label className="block text-sm font-semibold">More image URLs (one per line)<textarea value={listingForm.imageUrls} onChange={(e) => setListingForm({...listingForm,imageUrls:e.target.value})} rows="3" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Paste additional room / kitchen / washroom photo URLs" /></label>
-                    <div className="grid gap-3 sm:grid-cols-3"><label className="block text-sm font-semibold">Number of beds<input type="number" min="0" value={listingForm.beds} onChange={(e) => setListingForm({...listingForm,beds:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="e.g. 2" /></label><label className="block text-sm font-semibold">Furnishing<select value={listingForm.furnished} onChange={(e) => setListingForm({...listingForm,furnished:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option value="">Select</option><option>Fully furnished</option><option>Semi-furnished</option><option>Unfurnished</option></select></label><label className="block text-sm font-semibold">Meals<select value={listingForm.meals} onChange={(e) => setListingForm({...listingForm,meals:e.target.value})} className="mt-1 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"><option value="">Not specified</option><option>Available</option><option>Not included</option></select></label></div>
-                    <div className="rounded-2xl border border-orange-100 bg-[#fffaf5] p-3.5 dark:border-[#3a3361] dark:bg-[#222546]">
-                      <label className="block text-sm font-semibold text-stone-800 dark:text-[#faf3eb]">Furnished With (room furniture only)
-                        <input value={listingForm.furnitureDetails} onChange={(e) => setListingForm({...listingForm,furnitureDetails:e.target.value})} className="mt-1.5 w-full rounded-xl border border-orange-100 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Bed, Mattress, Wardrobe, Study Table, Chair" />
+                    <label className="block text-sm font-semibold">Main image URL<input value={listingForm.image} onChange={(e) => setListingForm({...listingForm,image:e.target.value})} className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="https://..." /></label>
+                    <label className="block text-sm font-semibold">More image URLs (one per line)<textarea value={listingForm.imageUrls} onChange={(e) => setListingForm({...listingForm,imageUrls:e.target.value})} rows="3" className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="Paste additional room / kitchen / washroom photo URLs" /></label>
+                    <div className="grid gap-3 sm:grid-cols-3"><label className="block text-sm font-semibold">Number of beds<input type="number" min="0" value={listingForm.beds} onChange={(e) => setListingForm({...listingForm,beds:e.target.value})} className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="e.g. 2" /></label><label className="block text-sm font-semibold">Furnishing<select value={listingForm.furnished} onChange={(e) => setListingForm({...listingForm,furnished:e.target.value})} className="mt-1 w-full rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]"><option value="">Select</option><option>Fully furnished</option><option>Semi-furnished</option><option>Unfurnished</option></select></label><label className="block text-sm font-semibold">Meals<select value={listingForm.meals} onChange={(e) => setListingForm({...listingForm,meals:e.target.value})} className="mt-1 w-full rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]"><option value="">Not specified</option><option>Available</option><option>Not included</option></select></label></div>
+                    <div className="rounded-2xl border border-[#e8dac8] bg-[#faf5ed] p-3.5 dark:border-[#573d2f] dark:bg-[#35231b]">
+                      <label className="block text-sm font-semibold text-[#221610] dark:text-[#faf3e8]">Furnished With (room furniture only)
+                        <input value={listingForm.furnitureDetails} onChange={(e) => setListingForm({...listingForm,furnitureDetails:e.target.value})} className="mt-1.5 w-full rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="Bed, Mattress, Wardrobe, Study Table, Chair" />
                       </label>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {FURNITURE_SUGGESTIONS.map((item) => (
-                          <button key={`admin-furn-${item}`} type="button" onClick={() => setListingForm((prev) => ({ ...prev, furnitureDetails: toggleTagInCsv(prev.furnitureDetails, item) }))} className={`compact-dot rounded-full border px-2.5 py-1 text-xs font-semibold transition ${hasCsvTag(listingForm.furnitureDetails, item) ? "border-orange-600 bg-orange-600 text-white dark:border-[#ea743d] dark:bg-[#d9622b]" : "border-orange-200 bg-white text-stone-700 hover:bg-orange-50 dark:border-[#423b6b] dark:bg-[#191d36] dark:text-[#e5ddf0] dark:hover:bg-[#2a2e56]"}`}>{item}</button>
+                          <button key={`admin-furn-${item}`} type="button" onClick={() => setListingForm((prev) => ({ ...prev, furnitureDetails: toggleTagInCsv(prev.furnitureDetails, item) }))} className={`compact-dot rounded-full border px-2.5 py-1 text-xs font-semibold transition ${hasCsvTag(listingForm.furnitureDetails, item) ? "border-[#9e531a] bg-[#9e531a] text-[#faf5ed] dark:border-[#b86b43] dark:bg-[#b86b43]" : "border-[#dcc7ae] bg-[#fffdf9] text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:bg-[#2a1c15] dark:text-[#decbb8] dark:hover:bg-[#3a271d]"}`}>{item}</button>
                         ))}
                       </div>
                     </div>
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-[#383a5c] dark:bg-[#1e2242]">
-                      <label className="block text-sm font-semibold text-stone-800 dark:text-[#faf3eb]">Facilities &amp; Amenities
-                        <input value={listingForm.facilities} onChange={(e) => setListingForm({...listingForm,facilities:e.target.value})} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Wi-Fi, Parking, Separate Kitchen, Laundry, Power Backup" />
+                    <div className="rounded-2xl border border-[#e2d4c2] bg-[#f5ede2]/80 p-3.5 dark:border-[#523b2e] dark:bg-[#2f2018]">
+                      <label className="block text-sm font-semibold text-[#221610] dark:text-[#faf3e8]">Facilities &amp; Amenities
+                        <input value={listingForm.facilities} onChange={(e) => setListingForm({...listingForm,facilities:e.target.value})} className="mt-1.5 w-full rounded-xl border border-[#e2d4c2] bg-[#fffdf9] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="Wi-Fi, Parking, Separate Kitchen, Laundry, Power Backup" />
                       </label>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {FACILITY_SUGGESTIONS.map((item) => (
-                          <button key={`admin-fac-${item}`} type="button" onClick={() => setListingForm((prev) => ({ ...prev, facilities: toggleTagInCsv(prev.facilities, item) }))} className={`compact-dot rounded-full border px-2.5 py-1 text-xs font-semibold transition ${hasCsvTag(listingForm.facilities, item) ? "border-stone-800 bg-stone-800 text-white dark:border-[#fbbf77] dark:bg-[#fbbf77] dark:text-[#141830]" : "border-slate-200 bg-white text-stone-700 hover:bg-slate-100 dark:border-[#423b6b] dark:bg-[#191d36] dark:text-[#e5ddf0] dark:hover:bg-[#2a2e56]"}`}>{item}</button>
+                          <button key={`admin-fac-${item}`} type="button" onClick={() => setListingForm((prev) => ({ ...prev, facilities: toggleTagInCsv(prev.facilities, item) }))} className={`compact-dot rounded-full border px-2.5 py-1 text-xs font-semibold transition ${hasCsvTag(listingForm.facilities, item) ? "border-[#3b261c] bg-[#3b261c] text-[#faf5ed] dark:border-[#e6c88a] dark:bg-[#e6c88a] dark:text-[#221610]" : "border-[#dcc7ae] bg-[#fffdf9] text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:bg-[#2a1c15] dark:text-[#decbb8] dark:hover:bg-[#3a271d]"}`}>{item}</button>
                         ))}
                       </div>
                     </div>
-                    <label className="block text-sm font-semibold">Description<textarea value={listingForm.description} onChange={(e) => setListingForm({...listingForm,description:e.target.value})} rows="3" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-2.5 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label>
-                    <button disabled={listingSaving} type="submit" className="w-full rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white hover:bg-orange-800 disabled:opacity-60 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]">{listingSaving ? "Saving..." : editingListingId ? "Save changes" : "Add listing"}</button>
+                    <label className="block text-sm font-semibold">Description<textarea value={listingForm.description} onChange={(e) => setListingForm({...listingForm,description:e.target.value})} rows="3" className="mt-1 w-full rounded-xl border border-[#e3d2bd] px-3 py-2.5 font-normal dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" /></label>
+                    <button disabled={listingSaving} type="submit" className="w-full rounded-xl bg-[#9e531a] px-4 py-3 font-semibold text-[#faf5ed] hover:bg-[#844212] disabled:opacity-60 dark:bg-[#b86b43] dark:hover:bg-[#9e531a]">{listingSaving ? "Saving..." : editingListingId ? "Save changes" : "Add listing"}</button>
                   </div>
                 </form>
-                <div className="space-y-3"><h2 className="text-xl font-extrabold">Existing listings ({stays.length})</h2>{stays.map((stay) => <div key={stay.id} className="flex flex-col gap-3 rounded-2xl border border-orange-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between dark:border-[#342e57] dark:bg-[#191d36]"><div className="min-w-0"><p className="font-bold">{stay.name || stay.title || "Unnamed listing"}</p><p className="text-sm text-stone-500 dark:text-[#a69ec0]">{stay.location || "Palampur"} · ₹{Number(stay.rent ?? stay.price ?? 0).toLocaleString("en-IN")} · {stay.availability || "Availability not set"}</p></div><div className="flex shrink-0 gap-2"><button type="button" onClick={() => startEditListing(stay)} className="rounded-full border border-orange-200 px-3 py-1.5 text-sm font-semibold text-orange-800 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">Edit</button><button type="button" onClick={() => removeListing(stay.id)} className="rounded-full border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-600 dark:border-rose-900/60 dark:text-rose-300 dark:hover:bg-rose-950/40">Delete</button></div></div>)}</div>
+                <div className="space-y-3"><h2 className="text-xl font-extrabold">Existing listings ({stays.length})</h2>{stays.map((stay) => <div key={stay.id} className="flex flex-col gap-3 rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-4 sm:flex-row sm:items-center sm:justify-between dark:border-[#4a3327] dark:bg-[#2a1c15]"><div className="min-w-0"><p className="font-bold">{stay.name || stay.title || "Unnamed listing"}</p><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">{stay.location || "Palampur"} · ₹{Number(stay.rent ?? stay.price ?? 0).toLocaleString("en-IN")} · {stay.availability || "Availability not set"}</p></div><div className="flex shrink-0 gap-2"><button type="button" onClick={() => startEditListing(stay)} className="rounded-full border border-[#dcc7ae] px-3 py-1.5 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#38261d]">Edit</button><button type="button" onClick={() => removeListing(stay.id)} className="rounded-full border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-600 dark:border-rose-900/60 dark:text-rose-300 dark:hover:bg-rose-950/40">Delete</button></div></div>)}</div>
               </div>
               </div>
             )}
 
             {adminTab === "requests" && (
               <div>
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-extrabold">Visit requests</h2><p className="mt-1 text-sm text-stone-500 dark:text-[#a69ec0]">Review student visit requests and keep old decisions organized.</p></div><div className="flex rounded-full bg-orange-50 p-1 dark:bg-[#191d36]"><button type="button" onClick={() => setRequestView("active")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "active" ? "bg-white text-orange-800 shadow-sm dark:bg-[#2c305c] dark:text-[#fbbf77]" : "text-stone-600 dark:text-[#cfc7de]"}`}>Active</button><button type="button" onClick={() => setRequestView("archived")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "archived" ? "bg-white text-orange-800 shadow-sm dark:bg-[#2c305c] dark:text-[#fbbf77]" : "text-stone-600 dark:text-[#cfc7de]"}`}>Archived ({visitRequests.filter((item) => item.status === "Archived").length})</button><button type="button" onClick={() => setRequestView("closed")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "closed" ? "bg-white text-orange-800 shadow-sm dark:bg-[#2c305c] dark:text-[#fbbf77]" : "text-stone-600 dark:text-[#cfc7de]"}`}>Closed ({visitRequests.filter((item) => item.status === "Closed").length})</button></div></div>
-                {visitRequests.filter((item) => requestView === "archived" ? item.status === "Archived" : requestView === "closed" ? item.status === "Closed" : item.status !== "Archived" && item.status !== "Closed").length === 0 ? <div className="rounded-3xl border border-orange-100 bg-white p-8 text-center dark:border-[#342e57] dark:bg-[#191d36]"><div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-orange-700 dark:bg-[#262a50] dark:text-[#fbbf77]"><PartyPopper size={27} /></div><p className="font-bold">{requestView === "archived" ? "No archived requests" : requestView === "closed" ? "No closed requests" : "No active visit requests"}</p><p className="mt-1 text-sm text-stone-500 dark:text-[#a69ec0]">{requestView === "archived" ? "Archived requests are kept here." : requestView === "closed" ? "Requests you have closed will appear here." : "New student visit requests will appear here."}</p></div> : <div className="grid gap-4 md:grid-cols-2">{visitRequests.filter((item) => requestView === "archived" ? item.status === "Archived" : requestView === "closed" ? item.status === "Closed" : item.status !== "Archived" && item.status !== "Closed").map((request) => <article key={request.id} className="relative rounded-3xl border border-orange-100 bg-white p-5 shadow-sm transition hover:shadow-md dark:border-[#342e57] dark:bg-[#191d36]"><div className="flex items-start justify-between gap-3 pr-1"><div className="min-w-0"><h3 className="wrap-break-word font-bold">{request.listingName || "Stay visit"}</h3><p className="mt-1 break-all text-sm text-stone-500 dark:text-[#a69ec0]">{request.studentName || "Student"} · {request.studentEmail || "No email"}</p></div><span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${request.status === "Accepted" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" : request.status === "Rejected" ? "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300" : request.status === "Archived" || request.status === "Closed" ? "bg-stone-100 text-stone-600 dark:bg-[#262a4c] dark:text-[#a69ec0]" : "bg-orange-50 text-orange-800 dark:bg-[#2e2b54] dark:text-[#fbbf77]"}`}>{request.status === "Accepted" ? "✓ Accepted" : request.status === "Rejected" ? "♡ Rejected" : request.status === "Archived" ? "Archived" : request.status === "Closed" ? "Closed" : "◷ Pending"}</span></div><div className="mt-3 space-y-1 wrap-break-word text-sm text-stone-600 dark:text-[#cfc7de]"><p>Phone: {request.phone || "Not provided"}</p><p>Preferred date: {request.visitDate || "Not provided"}</p></div>{request.status === "Pending" && <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => updateVisitRequest(request.id,"Accepted")} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Accept</button><button type="button" onClick={() => updateVisitRequest(request.id,"Rejected")} className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reject</button></div>}{(request.status === "Accepted" || request.status === "Rejected") && requestView === "active" && <div className="mt-4 flex flex-wrap items-center gap-2"><button type="button" onClick={() => closeAdminRequest(request.id)} className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50 dark:border-[#3e3766] dark:text-[#f6d9b8] dark:hover:bg-[#23264a]">Close</button><button type="button" onClick={() => updateVisitRequest(request.id,"Archived")} className="rounded-full border border-stone-200 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50 dark:border-[#342e57] dark:text-[#cfc7de] dark:hover:bg-[#23264a]">Archive</button></div>}{request.status === "Archived" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs text-stone-500 dark:text-[#a69ec0]">Archived record</span><button type="button" onClick={() => updateVisitRequest(request.id,"Rejected")} className="rounded-full border border-orange-200 px-3 py-1.5 text-xs font-semibold text-orange-800 dark:border-[#3e3766] dark:text-[#f6d9b8]">Restore</button><button type="button" onClick={() => deleteAdminRequest(request.id)} className="rounded-full border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:text-rose-300">Delete permanently</button></div>}{request.status === "Closed" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs text-stone-500 dark:text-[#a69ec0]">Closed record</span><button type="button" onClick={() => deleteAdminRequest(request.id)} className="rounded-full border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:text-rose-300">Delete permanently</button></div>}</article>)}</div>}
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-extrabold">Visit requests</h2><p className="mt-1 text-sm text-[#6e5242] dark:text-[#b89f8b]">Review student visit requests and keep old decisions organized.</p></div><div className="flex rounded-full bg-[#f4ebdf] p-1 dark:bg-[#2a1c15]"><button type="button" onClick={() => setRequestView("active")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "active" ? "bg-[#fffdf9] text-[#9e531a] shadow-sm dark:bg-[#3a271d] dark:text-[#f0d9a8]" : "text-[#5a3e2e] dark:text-[#decbb8]"}`}>Active</button><button type="button" onClick={() => setRequestView("archived")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "archived" ? "bg-[#fffdf9] text-[#9e531a] shadow-sm dark:bg-[#3a271d] dark:text-[#f0d9a8]" : "text-[#5a3e2e] dark:text-[#decbb8]"}`}>Archived ({visitRequests.filter((item) => item.status === "Archived").length})</button><button type="button" onClick={() => setRequestView("closed")} className={`rounded-full px-4 py-2 text-sm font-semibold ${requestView === "closed" ? "bg-[#fffdf9] text-[#9e531a] shadow-sm dark:bg-[#3a271d] dark:text-[#f0d9a8]" : "text-[#5a3e2e] dark:text-[#decbb8]"}`}>Closed ({visitRequests.filter((item) => item.status === "Closed").length})</button></div></div>
+                {visitRequests.filter((item) => requestView === "archived" ? item.status === "Archived" : requestView === "closed" ? item.status === "Closed" : item.status !== "Archived" && item.status !== "Closed").length === 0 ? <div className="rounded-3xl border border-[#e8dac8] bg-[#fffdf9] p-8 text-center dark:border-[#4a3327] dark:bg-[#2a1c15]"><div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#f6ede0] text-[#9e531a] dark:bg-[#3a271d] dark:text-[#e6c88a]"><PartyPopper size={27} /></div><p className="font-bold">{requestView === "archived" ? "No archived requests" : requestView === "closed" ? "No closed requests" : "No active visit requests"}</p><p className="mt-1 text-sm text-[#6e5242] dark:text-[#b89f8b]">{requestView === "archived" ? "Archived requests are kept here." : requestView === "closed" ? "Requests you have closed will appear here." : "New student visit requests will appear here."}</p></div> : <div className="grid gap-4 md:grid-cols-2">{visitRequests.filter((item) => requestView === "archived" ? item.status === "Archived" : requestView === "closed" ? item.status === "Closed" : item.status !== "Archived" && item.status !== "Closed").map((request) => <article key={request.id} className="relative rounded-3xl border border-[#e8dac8] bg-[#fffdf9] p-5 shadow-sm transition hover:shadow-md dark:border-[#4a3327] dark:bg-[#2a1c15]"><div className="flex items-start justify-between gap-3 pr-1"><div className="min-w-0"><h3 className="wrap-break-word font-bold">{request.listingName || "Stay visit"}</h3><p className="mt-1 break-all text-sm text-[#6e5242] dark:text-[#b89f8b]">{request.studentName || "Student"} · {request.studentEmail || "No email"}</p></div><span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${request.status === "Accepted" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" : request.status === "Rejected" ? "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300" : request.status === "Archived" || request.status === "Closed" ? "bg-[#f2e8da] text-[#5a3e2e] dark:bg-[#3a271d] dark:text-[#b89f8b]" : "bg-[#f4ebdf] text-[#7f3f10] dark:bg-[#462f23] dark:text-[#f0d9a8]"}`}>{request.status === "Accepted" ? "✓ Accepted" : request.status === "Rejected" ? "♡ Rejected" : request.status === "Archived" ? "Archived" : request.status === "Closed" ? "Closed" : "◷ Pending"}</span></div><div className="mt-3 space-y-1 wrap-break-word text-sm text-[#5a3e2e] dark:text-[#decbb8]"><p>Phone: {request.phone || "Not provided"}</p><p>Preferred date: {request.visitDate || "Not provided"}</p></div>{request.status === "Pending" && <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => updateVisitRequest(request.id,"Accepted")} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Accept</button><button type="button" onClick={() => updateVisitRequest(request.id,"Rejected")} className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reject</button></div>}{(request.status === "Accepted" || request.status === "Rejected") && requestView === "active" && <div className="mt-4 flex flex-wrap items-center gap-2"><button type="button" onClick={() => closeAdminRequest(request.id)} className="rounded-full border border-[#dcc7ae] px-4 py-2 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#38261d]">Close</button><button type="button" onClick={() => updateVisitRequest(request.id,"Archived")} className="rounded-full border border-[#e3d2bd] px-4 py-2 text-sm font-semibold text-[#5a3e2e] hover:bg-[#faf5ed] dark:border-[#4a3327] dark:text-[#decbb8] dark:hover:bg-[#38261d]">Archive</button></div>}{request.status === "Archived" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs text-[#6e5242] dark:text-[#b89f8b]">Archived record</span><button type="button" onClick={() => updateVisitRequest(request.id,"Rejected")} className="rounded-full border border-[#dcc7ae] px-3 py-1.5 text-xs font-semibold text-[#4a3124] dark:border-[#573d2f] dark:text-[#f0d9a8]">Restore</button><button type="button" onClick={() => deleteAdminRequest(request.id)} className="rounded-full border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:text-rose-300">Delete permanently</button></div>}{request.status === "Closed" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs text-[#6e5242] dark:text-[#b89f8b]">Closed record</span><button type="button" onClick={() => deleteAdminRequest(request.id)} className="rounded-full border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:text-rose-300">Delete permanently</button></div>}</article>)}</div>}
               </div>
             )}
           </div>
@@ -1451,27 +1451,27 @@ function App() {
               src="/assets/aistudio/5e4d882ef07de1454d128742cf6224b4_71632fbf.jpg"
               alt=""
               referrerPolicy="no-referrer"
-              className={`absolute inset-0 h-full w-full object-cover object-[center_28%] brightness-[1.1] contrast-[0.94] saturate-[0.86] transition-all duration-1000 ease-in-out ${
-                theme === "night" ? "opacity-0" : "opacity-[0.38]"
+              className={`absolute inset-0 h-full w-full object-cover object-[center_28%] brightness-[1.04] contrast-[0.98] saturate-[0.9] transition-all duration-1000 ease-in-out ${
+                theme === "night" ? "opacity-0" : "opacity-[0.34]"
               }`}
             />
             <img
               src="/assets/aistudio/5e4d882ef07de1454d128742cf6224b4_71632fbf.jpg"
               alt=""
               referrerPolicy="no-referrer"
-              className={`absolute inset-0 h-full w-full object-cover object-[center_28%] brightness-[0.36] contrast-[1.18] saturate-[0.65] sepia-[0.2] hue-rotate-[188deg] transition-all duration-1000 ease-in-out ${
+              className={`absolute inset-0 h-full w-full object-cover object-[center_28%] brightness-[0.34] contrast-[1.15] saturate-[0.7] sepia-[0.28] transition-all duration-1000 ease-in-out ${
                 theme === "night" ? "opacity-[0.44]" : "opacity-0"
               }`}
             />
 
-            {/* Soft edge-free creamy ivory (Day) / midnight-blue (Night) readability veil */}
+            {/* Soft edge-free warm cream (Day) / deep espresso (Night) readability veil */}
             <div
               className={`absolute inset-0 transition-opacity duration-700 ${
                 theme === "night" ? "opacity-0" : "opacity-100"
               }`}
               style={{
                 background:
-                  "linear-gradient(96deg, rgba(250, 243, 230, 0.9) 0%, rgba(248, 239, 221, 0.72) 48%, rgba(254, 247, 222, 0.42) 100%)",
+                  "linear-gradient(96deg, rgba(250, 245, 237, 0.9) 0%, rgba(246, 238, 224, 0.74) 48%, rgba(240, 224, 198, 0.44) 100%)",
               }}
             />
             <div
@@ -1480,11 +1480,11 @@ function App() {
               }`}
               style={{
                 background:
-                  "linear-gradient(96deg, rgba(13, 17, 36, 0.86) 0%, rgba(16, 23, 52, 0.7) 52%, rgba(23, 37, 84, 0.44) 100%)",
+                  "linear-gradient(96deg, rgba(28, 18, 14, 0.88) 0%, rgba(38, 24, 18, 0.72) 52%, rgba(54, 34, 24, 0.46) 100%)",
               }}
             />
 
-            {/* Light Mode: Warm Buttery Morning Sunlight Rays, Cozy Beige Leafy Shadows & Softly Moving Birds Outside */}
+            {/* Light Mode: Champagne Golden-Hour Sunlight Rays, Mocha Leafy Shadows & Softly Moving Birds Outside */}
             <div
               className={`absolute inset-0 transition-opacity duration-700 ${
                 theme === "night" ? "opacity-0" : "opacity-100"
@@ -1494,13 +1494,13 @@ function App() {
                 className="window-sun-shaft absolute -inset-4"
                 style={{
                   background:
-                    "linear-gradient(125deg, transparent 22%, rgba(255, 251, 224, 0.48) 44%, rgba(254, 236, 168, 0.26) 58%, transparent 76%)",
+                    "linear-gradient(125deg, transparent 22%, rgba(255, 248, 226, 0.44) 44%, rgba(230, 200, 138, 0.24) 58%, transparent 76%)",
                 }}
               />
-              {/* Soft leafy shadow silhouettes dancing lightly on the warm beige wall */}
+              {/* Soft leafy shadow silhouettes dancing lightly on the warm cream wall */}
               <svg
                 viewBox="0 0 220 200"
-                className="cozy-leaf-shadow absolute -left-4 bottom-0 h-44 w-48 text-[#b39874]/22 blur-[1px] sm:h-56 sm:w-60"
+                className="cozy-leaf-shadow absolute -left-4 bottom-0 h-44 w-48 text-[#4a3124]/18 blur-[1px] sm:h-56 sm:w-60"
                 fill="currentColor"
               >
                 <path d="M24 196 C38 148, 62 110, 102 74 C96 108, 82 146, 48 196Z" />
@@ -1510,17 +1510,17 @@ function App() {
               {/* Tiny birds softly flying outside in the sunlit sky */}
               <div className="window-bird-flight-1 absolute left-[52%] top-[14%] hidden sm:block">
                 <svg width="16" height="8" viewBox="0 0 24 10" fill="none" className="opacity-65">
-                  <path d="M2 7 Q7 1 12 6 Q17 1 22 7" stroke="#8b765c" strokeWidth="1.5" strokeLinecap="round" />
+                  <path d="M2 7 Q7 1 12 6 Q17 1 22 7" stroke="#6b5041" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
               </div>
               <div className="window-bird-flight-2 absolute left-[56%] top-[20%] hidden sm:block">
                 <svg width="12" height="7" viewBox="0 0 24 10" fill="none" className="opacity-55">
-                  <path d="M2 7 Q7 1.5 12 6 Q17 1.5 22 7" stroke="#8b765c" strokeWidth="1.4" strokeLinecap="round" />
+                  <path d="M2 7 Q7 1.5 12 6 Q17 1.5 22 7" stroke="#6b5041" strokeWidth="1.4" strokeLinecap="round" />
                 </svg>
               </div>
             </div>
 
-            {/* Night Mode: Deep Blue Sky, Twinkling Stars, Glowing Moon & Warm Indoor Lamp Glow */}
+            {/* Night Mode: Twinkling Champagne Stars & Warm Amber/Copper Indoor Lamp Glow */}
             <div
               className={`absolute inset-0 transition-opacity duration-700 ${
                 theme === "night" ? "opacity-100" : "opacity-0"
@@ -1530,51 +1530,51 @@ function App() {
                 className="window-lamp-glow absolute -bottom-10 right-[6%] h-64 w-64 rounded-full blur-2xl"
                 style={{
                   background:
-                    "radial-gradient(circle, rgba(251, 191, 36, 0.24) 0%, rgba(234, 88, 12, 0.1) 48%, transparent 74%)",
+                    "radial-gradient(circle, rgba(230, 200, 138, 0.28) 0%, rgba(184, 107, 67, 0.14) 48%, transparent 74%)",
                 }}
               />
-              <span className="window-night-twinkle absolute left-[46%] top-[16%] h-1 w-1 rounded-full bg-[#fffbeb] shadow-[0_0_8px_2px_rgba(254,243,199,0.7)]" />
-              <span className="window-night-twinkle absolute left-[58%] top-[22%] h-1.5 w-1.5 rounded-full bg-[#fffbeb] shadow-[0_0_8px_2px_rgba(254,243,199,0.7)]" style={{ animationDelay: "1.1s" }} />
-              <span className="window-night-twinkle absolute left-[68%] top-[13%] h-1 w-1 rounded-full bg-[#fffbeb] shadow-[0_0_8px_2px_rgba(254,243,199,0.7)]" style={{ animationDelay: "2.1s" }} />
+              <span className="window-night-twinkle absolute left-[46%] top-[16%] h-1 w-1 rounded-full bg-[#faf3e8] shadow-[0_0_8px_2px_rgba(230,200,138,0.7)]" />
+              <span className="window-night-twinkle absolute left-[58%] top-[22%] h-1.5 w-1.5 rounded-full bg-[#faf3e8] shadow-[0_0_8px_2px_rgba(230,200,138,0.7)]" style={{ animationDelay: "1.1s" }} />
+              <span className="window-night-twinkle absolute left-[68%] top-[13%] h-1 w-1 rounded-full bg-[#faf3e8] shadow-[0_0_8px_2px_rgba(230,200,138,0.7)]" style={{ animationDelay: "2.1s" }} />
             </div>
           </div>
 
           <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-5 py-8 sm:gap-8 sm:px-5 sm:py-14 md:grid-cols-2 md:py-24">
             <div className="hero-copy">
-              <p className="hero-enter mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-4 py-2 text-xs font-semibold text-orange-800 shadow-xs sm:mb-4 sm:text-sm dark:border dark:border-[#3e3766] dark:bg-[#1b1f3b]/90 dark:text-[#fbbf77]">
-                <MapPin size={14} className="text-orange-600 dark:text-[#fbbf77]" /> Student stays in Palampur
+              <p className="hero-enter mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#e8dac8] bg-[#fffdf9]/95 px-4 py-2 text-xs font-semibold text-[#7f3f10] shadow-xs sm:mb-4 sm:text-sm dark:border-[#573d2f] dark:bg-[#2a1c15]/90 dark:text-[#f0d9a8]">
+                <MapPin size={14} className="text-[#9e531a] dark:text-[#e6c88a]" /> Student stays in Palampur
               </p>
 
-              <h1 className="hero-enter-2 max-w-full wrap-break-word text-[2rem] font-extrabold leading-[1.08] tracking-tight text-stone-900 sm:text-5xl md:max-w-xl md:text-6xl dark:text-[#faf3eb]">
+              <h1 className="hero-enter-2 max-w-full wrap-break-word text-[2rem] font-extrabold leading-[1.08] tracking-tight text-[#221610] sm:text-5xl md:max-w-xl md:text-6xl dark:text-[#faf3e8]">
                 Find a place that feels like{" "}
-                <span className="text-orange-700 dark:text-[#fbbf77]">home.</span>
+                <span className="text-[#9e531a] dark:text-[#e6c88a]">home.</span>
               </h1>
 
-              <p className="hero-enter-3 mt-4 max-w-lg text-[15px] leading-6 text-stone-600 sm:mt-5 sm:text-lg sm:leading-7 dark:text-[#cfc7de]">
+              <p className="hero-enter-3 mt-4 max-w-lg text-[15px] leading-6 text-[#5a3e2e] sm:mt-5 sm:text-lg sm:leading-7 dark:text-[#decbb8]">
                 Explore student-friendly PGs and rooms near your colleges
                 and universities in Palampur, Himachal Pradesh.
               </p>
 
               <a
                 href="#stays"
-                className="hero-enter-3 mt-5 inline-flex items-center gap-2 rounded-full bg-orange-700 px-6 py-3 font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-orange-800 active:scale-[0.985] sm:mt-7 dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_8px_24px_rgba(245,158,11,0.3)]"
+                className="hero-enter-3 mt-5 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-[#9e531a] to-[#b86b43] px-6 py-3 font-semibold text-[#faf5ed] shadow-sm transition hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.985] sm:mt-7 dark:from-[#b86b43] dark:to-[#9e531a] dark:shadow-[0_8px_24px_rgba(230,200,138,0.22)]"
               >
                 Find your stay <Search size={18} />
               </a>
             </div>
 
-            <div className="relative overflow-hidden rounded-3xl hero-photo bg-[#efe2cc] shadow-md md:rounded-4xl dark:bg-[#0d1226] dark:ring-1 dark:ring-[#4a3e72]/60 dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+            <div className="relative overflow-hidden rounded-3xl hero-photo bg-[#e8dac6] shadow-md md:rounded-4xl dark:bg-[#1a110d] dark:ring-1 dark:ring-[#593e30]/70 dark:shadow-[0_24px_60px_rgba(12,7,5,0.52)]">
               <img
                 src="/assets/aistudio/home_3c97d003.jpg"
                 alt="Sunlit cozy bedroom with warm golden sunlight, indoor plants, and serene window view"
                 referrerPolicy="no-referrer"
                 className={`h-64 w-full rounded-3xl object-cover object-center transition-all duration-700 sm:h-80 md:h-[26rem] ${
                   theme === "night"
-                    ? "brightness-[0.62] contrast-[1.15] saturate-[0.72] hue-rotate-[190deg]"
-                    : "brightness-[1.08] contrast-[0.94] saturate-[0.84]"
+                    ? "brightness-[0.58] contrast-[1.14] saturate-[0.76] sepia-[0.28]"
+                    : "brightness-[1.03] contrast-[0.98] saturate-[0.92]"
                 }`}
               />
-              {/* Soft creamy golden morning glaze over the home photo in Light Mode */}
+              {/* Soft champagne golden-hour glaze over the home photo in Light Mode */}
               <div
                 aria-hidden="true"
                 className={`pointer-events-none absolute inset-0 rounded-3xl transition-opacity duration-700 ${
@@ -1582,10 +1582,10 @@ function App() {
                 }`}
                 style={{
                   background:
-                    "radial-gradient(circle at 20% 42%, rgba(255, 250, 224, 0.24), transparent 58%), linear-gradient(125deg, rgba(254, 243, 199, 0.16) 0%, rgba(247, 236, 214, 0.1) 100%)",
+                    "radial-gradient(circle at 20% 42%, rgba(255, 248, 224, 0.22), transparent 58%), linear-gradient(125deg, rgba(230, 200, 138, 0.16) 0%, rgba(247, 236, 214, 0.08) 100%)",
                 }}
               />
-              {/* Subtle twilight moon-lamp shimmer over the home photo in Night Mode */}
+              {/* Subtle warm amber & champagne rim shimmer over the home photo in Night Mode */}
               <div
                 aria-hidden="true"
                 className={`pointer-events-none absolute inset-0 rounded-3xl transition-opacity duration-700 ${
@@ -1593,7 +1593,7 @@ function App() {
                 }`}
                 style={{
                   background:
-                    "radial-gradient(circle at 22% 38%, rgba(96, 165, 250, 0.2), transparent 52%), radial-gradient(circle at 68% 72%, rgba(251, 191, 36, 0.16), transparent 55%)",
+                    "radial-gradient(circle at 22% 38%, rgba(230, 200, 138, 0.18), transparent 52%), radial-gradient(circle at 68% 72%, rgba(184, 107, 67, 0.18), transparent 55%)",
                 }}
               />
             </div>
@@ -1602,51 +1602,51 @@ function App() {
 
         <section id="stays" className="mx-auto w-full max-w-7xl px-4 py-9 sm:px-5 sm:py-14">
           <div className="mb-8">
-            <p className="text-sm font-bold uppercase tracking-widest text-orange-700 dark:text-[#fbbf77]">
+            <p className="text-sm font-bold uppercase tracking-widest text-[#9e531a] dark:text-[#e6c88a]">
               Explore accommodation
             </p>
-            <h2 className="mt-2 text-3xl font-extrabold text-stone-900 md:text-4xl dark:text-[#faf3eb]">
+            <h2 className="mt-2 text-3xl font-extrabold text-[#221610] md:text-4xl dark:text-[#faf3e8]">
               {showWishlist ? "Your Saved Stays" : "Find Your Perfect Student Stay"}
             </h2>
-            <p className="mt-3 max-w-2xl text-stone-600 dark:text-[#cfc7de]">
+            <p className="mt-3 max-w-2xl text-[#5a3e2e] dark:text-[#decbb8]">
               {showWishlist
                 ? "All the rooms and PGs you have saved, together in one place."
                 : "Search nearby institutions, explore student-friendly stays, and compare rent, furnishing, and facilities in one place."}
             </p>
           </div>
 
-          {!showWishlist && <div className="mb-8 rounded-3xl border border-orange-100/90 bg-white/95 p-5 shadow-sm backdrop-blur-md transition-colors dark:border-[#342e57] dark:bg-[#191d36]/92">
+          {!showWishlist && <div className="mb-8 rounded-3xl border border-[#e8dac8] bg-[#fffdf9]/95 p-5 shadow-sm backdrop-blur-md transition-colors dark:border-[#4a3327] dark:bg-[#2a1c15]/94">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold dark:text-[#faf3eb]">University / college</span>
+                <span className="mb-2 block text-sm font-semibold text-[#2a1b13] dark:text-[#faf3e8]">University / college</span>
                 <select
                   value={institution}
                   onChange={(event) => setInstitution(event.target.value)}
-                  className="w-full rounded-xl border border-orange-100 bg-white px-3 py-3 transition-colors dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"
+                  className="w-full rounded-xl border border-[#e6d6c3] bg-[#faf5ed] px-3 py-3 text-[#221610] transition-colors dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]"
                 >
                   {institutions.map((college) => <option key={college} value={college}>{college}</option>)}
                 </select>
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold dark:text-[#faf3eb]">Location</span>
+                <span className="mb-2 block text-sm font-semibold text-[#2a1b13] dark:text-[#faf3e8]">Location</span>
                 <select
                   value={locationFilter}
                   onChange={(event) => setLocationFilter(event.target.value)}
-                  className="w-full rounded-xl border border-orange-100 bg-white px-3 py-3 transition-colors dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"
+                  className="w-full rounded-xl border border-[#e6d6c3] bg-[#faf5ed] px-3 py-3 text-[#221610] transition-colors dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]"
                 >
                   {locations.map((area) => <option key={area} value={area}>{area}</option>)}
                 </select>
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold dark:text-[#faf3eb]">
+                <span className="mb-2 block text-sm font-semibold text-[#2a1b13] dark:text-[#faf3e8]">
                   Room type
                 </span>
                 <select
                   value={roomType}
                   onChange={(event) => setRoomType(event.target.value)}
-                  className="w-full rounded-xl border border-orange-100 bg-white px-3 py-3 transition-colors dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"
+                  className="w-full rounded-xl border border-[#e6d6c3] bg-[#faf5ed] px-3 py-3 text-[#221610] transition-colors dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]"
                 >
                   <option>All types</option>
                   <option>Girls PG</option>
@@ -1658,13 +1658,13 @@ function App() {
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold dark:text-[#faf3eb]">
+                <span className="mb-2 block text-sm font-semibold text-[#2a1b13] dark:text-[#faf3e8]">
                   Maximum monthly rent
                 </span>
                 <select
                   value={maxRent}
                   onChange={(event) => setMaxRent(event.target.value)}
-                  className="w-full rounded-xl border border-orange-100 bg-white px-3 py-3 transition-colors dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]"
+                  className="w-full rounded-xl border border-[#e6d6c3] bg-[#faf5ed] px-3 py-3 text-[#221610] transition-colors dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]"
                 >
                   <option value="5000">Up to ₹5,000</option>
                   <option value="7000">Up to ₹7,000</option>
@@ -1674,23 +1674,23 @@ function App() {
               </label>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-4 sm:gap-5 dark:border-[#2e294e]">
-              <label className="flex cursor-pointer items-center gap-2 text-sm dark:text-[#e9e2f2]">
+            <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-[#efe4d6] pt-4 sm:gap-5 dark:border-[#422c21]">
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-[#4a3124] dark:text-[#efe3d5]">
                 <input
                   type="checkbox"
                   checked={wifiOnly}
                   onChange={(event) => setWifiOnly(event.target.checked)}
-                  className="h-4 w-4 accent-orange-700 dark:accent-[#ea743d]"
+                  className="h-4 w-4 accent-[#9e531a] dark:accent-[#e6c88a]"
                 />
                 Wi-Fi available
               </label>
 
-              <label className="flex cursor-pointer items-center gap-2 text-sm dark:text-[#e9e2f2]">
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-[#4a3124] dark:text-[#efe3d5]">
                 <input
                   type="checkbox"
                   checked={mealsOnly}
                   onChange={(event) => setMealsOnly(event.target.checked)}
-                  className="h-4 w-4 accent-orange-700 dark:accent-[#ea743d]"
+                  className="h-4 w-4 accent-[#9e531a] dark:accent-[#e6c88a]"
                 />
                 Meals available
               </label>
@@ -1698,14 +1698,14 @@ function App() {
               <button
                 type="button"
                 onClick={() => document.getElementById("stay-results")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-orange-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-orange-800 sm:ml-auto sm:w-auto dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_4px_18px_rgba(245,158,11,0.25)]"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-[#9e531a] to-[#b86b43] px-5 py-2.5 text-sm font-bold text-[#faf5ed] shadow-sm transition hover:-translate-y-0.5 hover:brightness-110 sm:ml-auto sm:w-auto dark:from-[#b86b43] dark:to-[#9e531a] dark:shadow-[0_4px_18px_rgba(230,200,138,0.2)]"
               >
                 <Search size={16} /> Show results
               </button>
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex w-full items-center justify-center gap-2 text-sm font-semibold text-orange-700 hover:text-orange-900 sm:w-auto dark:text-[#fbbf77] dark:hover:text-[#fde68a]"
+                className="inline-flex w-full items-center justify-center gap-2 text-sm font-semibold text-[#9e531a] hover:text-[#6e360f] sm:w-auto dark:text-[#e6c88a] dark:hover:text-[#f0d9a8]"
               >
                 <SlidersHorizontal size={16} />
                 Reset filters
@@ -1714,7 +1714,7 @@ function App() {
           </div>}
 
           <div id="stay-results" className="mb-5 flex scroll-mt-24 flex-wrap items-center justify-between gap-3">
-            <p className="font-semibold text-stone-800 dark:text-[#faf3eb]">
+            <p className="font-semibold text-[#221610] dark:text-[#faf3e8]">
               {loading
                 ? "Finding stays for you..."
                 : showWishlist
@@ -1725,7 +1725,7 @@ function App() {
             <button
               onClick={loadListings}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-full border border-orange-100 bg-white/95 px-4 py-2 text-sm font-semibold text-stone-800 shadow-xs transition hover:bg-orange-50 disabled:opacity-50 dark:border-[#3a3361] dark:bg-[#191d36] dark:text-[#faf3eb] dark:hover:bg-[#24294a]"
+              className="inline-flex items-center gap-2 rounded-full border border-[#e8dac8] bg-[#fffdf9]/95 px-4 py-2 text-sm font-semibold text-[#3b261c] shadow-xs transition hover:bg-[#f6ebdd] disabled:opacity-50 dark:border-[#573d2f] dark:bg-[#2a1c15] dark:text-[#faf3e8] dark:hover:bg-[#3b271e]"
             >
               <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
               Refresh listings
@@ -1755,19 +1755,19 @@ function App() {
           )}
 
           {!loading && !error && displayedStays.length === 0 && (
-            <div className="mx-auto max-w-2xl rounded-3xl border border-orange-100 bg-white px-6 py-12 text-center shadow-sm sm:px-10 dark:border-[#342e57] dark:bg-[#191d36]">
-              <div className={`empty-state-bob relative mx-auto flex h-24 w-24 items-center justify-center rounded-[2rem] bg-[#fff0e5] text-5xl shadow-inner dark:bg-[#252447] ${showWishlist ? "empty-wishlist-icon" : ""}`} aria-hidden="true">
+            <div className="mx-auto max-w-2xl rounded-3xl border border-[#e8dac8] bg-[#fffdf9] px-6 py-12 text-center shadow-sm sm:px-10 dark:border-[#4a3327] dark:bg-[#2a1c15]">
+              <div className={`empty-state-bob relative mx-auto flex h-24 w-24 items-center justify-center rounded-[2rem] bg-[#f4e7d6] text-5xl text-[#7f3f10] shadow-inner dark:bg-[#35231b] dark:text-[#e6c88a] ${showWishlist ? "empty-wishlist-icon" : ""}`} aria-hidden="true">
                 {showWishlist ? "♡" : "🐾"}
-                <span className="absolute -right-2 -top-2 text-xl animate-pulse dark:text-[#fbbf77]">✦</span>
-                <span className="absolute -bottom-1 -left-3 text-lg animate-bounce">🫧</span>
+                <span className="absolute -right-2 -top-2 text-xl text-[#9e531a] animate-pulse dark:text-[#e6c88a]">✦</span>
+                <span className="absolute -bottom-1 -left-2 text-base text-[#b86b43] animate-pulse dark:text-[#f0d9a8]">✧</span>
               </div>
-              <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-orange-700 dark:text-[#fbbf77]">
+              <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-[#9e531a] dark:text-[#e6c88a]">
                 {showWishlist ? "Your favourites" : "Keep exploring"}
               </p>
-              <h3 className="mt-2 text-2xl font-extrabold text-stone-800 dark:text-[#faf3eb]">
+              <h3 className="mt-2 text-2xl font-extrabold text-[#221610] dark:text-[#faf3e8]">
                 {showWishlist ? "Your wishlist is waiting for a stay!" : "No stays found"}
               </h3>
-              <p className="mx-auto mt-3 max-w-md leading-7 text-stone-600 dark:text-[#cfc7de]">
+              <p className="mx-auto mt-3 max-w-md leading-7 text-[#5a3e2e] dark:text-[#decbb8]">
                 {showWishlist
                   ? "You haven't saved any rooms or PGs yet. When you find a place you like, tap the heart on its card and it will appear here."
                   : "We couldn't find a stay matching these filters. Try adjusting your choices or clear the filters to see all available listings."}
@@ -1776,7 +1776,7 @@ function App() {
                 <button
                   type="button"
                   onClick={openStays}
-                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-orange-700 px-6 py-3 font-semibold text-white transition hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]"
+                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-[#9e531a] to-[#b86b43] px-6 py-3 font-semibold text-[#faf5ed] transition hover:brightness-110 dark:from-[#b86b43] dark:to-[#9e531a]"
                 >
                   <Search size={17} /> Explore stays
                 </button>
@@ -1784,7 +1784,7 @@ function App() {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="mt-7 rounded-full bg-orange-700 px-6 py-3 font-semibold text-white transition hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]"
+                  className="mt-7 rounded-full bg-linear-to-r from-[#9e531a] to-[#b86b43] px-6 py-3 font-semibold text-[#faf5ed] transition hover:brightness-110 dark:from-[#b86b43] dark:to-[#9e531a]"
                 >
                   Clear filters
                 </button>
@@ -1811,9 +1811,9 @@ function App() {
                     key={stay.id}
                     data-reveal
                     style={{ transitionDelay: `${(cardIdx % 3) * 70}ms` }}
-                    className="stay-card group flex h-full flex-col overflow-hidden rounded-3xl border border-orange-100/90 bg-white/95 shadow-sm backdrop-blur-sm dark:border-[#342e57] dark:bg-[#191d36]/94"
+                    className="stay-card group flex h-full flex-col overflow-hidden rounded-3xl border border-[#e8dac8] bg-[#fffdf9]/95 shadow-sm backdrop-blur-sm dark:border-[#4a3327] dark:bg-[#2a1c15]/95"
                   >
-                    <div className="relative aspect-16/10 w-full shrink-0 overflow-hidden bg-orange-50 transition-colors sm:aspect-auto sm:h-56 dark:bg-[#222546]">
+                    <div className="relative aspect-16/10 w-full shrink-0 overflow-hidden bg-[#f4eadc] transition-colors sm:aspect-auto sm:h-56 dark:bg-[#35231b]">
                       {photos.length > 0 ? (
                         <img
                           src={photos[activePhotoIndex]}
@@ -1822,12 +1822,12 @@ function App() {
                           loading="lazy"
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-slate-400 dark:text-[#8c84a8]">
+                        <div className="flex h-full items-center justify-center text-[#9b8473] dark:text-[#b49c88]">
                           <BedDouble size={42} />
                         </div>
                       )}
 
-                      <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-orange-800 shadow-sm backdrop-blur-xs transition-colors dark:border dark:border-[#443c70] dark:bg-[#141830]/92 dark:text-[#fbbf77]">
+                      <span className="absolute left-3 top-3 rounded-full bg-[#fffdf9]/95 px-3 py-1.5 text-xs font-bold text-[#7f3f10] shadow-sm backdrop-blur-xs transition-colors dark:border dark:border-[#573d2f] dark:bg-[#1e130e]/92 dark:text-[#f0d9a8]">
                         {type}
                       </span>
 
@@ -1835,11 +1835,11 @@ function App() {
                         type="button"
                         onClick={() => toggleWishlist(stay.id)}
                         aria-label={wishlist.includes(stay.id) ? "Remove from wishlist" : "Save to wishlist"}
-                        className="absolute right-3 top-3 rounded-full bg-white/95 p-2.5 shadow-sm backdrop-blur-xs transition hover:scale-105 dark:border dark:border-[#443c70] dark:bg-[#141830]/92"
+                        className="absolute right-3 top-3 rounded-full bg-[#fffdf9]/95 p-2.5 shadow-sm backdrop-blur-xs transition hover:scale-105 dark:border dark:border-[#573d2f] dark:bg-[#1e130e]/92"
                       >
                         <Heart
                           size={18}
-                          className={wishlist.includes(stay.id) ? `${heartPopId === stay.id ? "heart-pop " : ""}fill-red-500 text-red-500` : "text-stone-600 dark:text-[#e9e2f2]"}
+                          className={wishlist.includes(stay.id) ? `${heartPopId === stay.id ? "heart-pop " : ""}fill-red-500 text-red-500` : "text-[#5a3e2e] dark:text-[#efe3d5]"}
                         />
                       </button>
 
@@ -1849,7 +1849,7 @@ function App() {
                             type="button"
                             onClick={(e) => cycleCardPhoto(stay.id, photos.length, -1, e)}
                             aria-label={`Previous photo for ${name}`}
-                            className="absolute left-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-stone-800 shadow-sm backdrop-blur-xs transition hover:bg-white md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100 dark:bg-[#141830]/85 dark:text-[#faf3eb] dark:hover:bg-[#1e2342]"
+                            className="absolute left-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#fffdf9]/90 text-[#221610] shadow-sm backdrop-blur-xs transition hover:bg-[#fffdf9] md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100 dark:bg-[#1e130e]/88 dark:text-[#faf3e8] dark:hover:bg-[#35231b]"
                           >
                             <ChevronLeft size={17} />
                           </button>
@@ -1857,18 +1857,18 @@ function App() {
                             type="button"
                             onClick={(e) => cycleCardPhoto(stay.id, photos.length, 1, e)}
                             aria-label={`Next photo for ${name}`}
-                            className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-stone-800 shadow-sm backdrop-blur-xs transition hover:bg-white md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100 dark:bg-[#141830]/85 dark:text-[#faf3eb] dark:hover:bg-[#1e2342]"
+                            className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#fffdf9]/90 text-[#221610] shadow-sm backdrop-blur-xs transition hover:bg-[#fffdf9] md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100 dark:bg-[#1e130e]/88 dark:text-[#faf3e8] dark:hover:bg-[#35231b]"
                           >
                             <ChevronRight size={17} />
                           </button>
-                          <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-stone-900/72 px-2.5 py-1.5 backdrop-blur-xs dark:bg-[#0f1326]/80">
+                          <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-[#221610]/75 px-2.5 py-1.5 backdrop-blur-xs dark:bg-[#160e0a]/85">
                             {photos.map((_, idx) => (
                               <button
                                 key={`${stay.id}-dot-${idx}`}
                                 type="button"
                                 onClick={(e) => setCardPhoto(stay.id, idx, e)}
                                 aria-label={`Show photo ${idx + 1} of ${photos.length}`}
-                                className={`compact-dot h-2 rounded-full transition-all ${idx === activePhotoIndex ? "w-4 bg-white dark:bg-[#fbbf77]" : "w-2 bg-white/55 hover:bg-white/80"}`}
+                                className={`compact-dot h-2 rounded-full transition-all ${idx === activePhotoIndex ? "w-4 bg-[#faf5ed] dark:bg-[#e6c88a]" : "w-2 bg-[#faf5ed]/55 hover:bg-[#faf5ed]/85"}`}
                               />
                             ))}
                           </div>
@@ -1879,42 +1879,42 @@ function App() {
                         type="button"
                         onClick={() => setSelectedStay(stay)}
                         aria-label={`View details for ${name}`}
-                        className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur-xs transition hover:bg-orange-50 hover:text-orange-800 dark:border dark:border-[#443c70] dark:bg-[#141830]/92 dark:text-[#faf3eb] dark:hover:bg-[#24294a] dark:hover:text-[#fbbf77]"
+                        className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[#fffdf9]/95 px-3 py-2 text-sm font-semibold text-[#3b261c] shadow-sm backdrop-blur-xs transition hover:bg-[#f6ebdd] hover:text-[#7f3f10] dark:border dark:border-[#573d2f] dark:bg-[#1e130e]/92 dark:text-[#faf3e8] dark:hover:bg-[#35231b] dark:hover:text-[#e6c88a]"
                       >
                         <Eye size={16} /> View
                       </button>
                     </div>
 
                     <div className="flex flex-1 flex-col p-5">
-                      <h3 className="text-xl font-bold text-stone-800 dark:text-[#faf3eb]">{name}</h3>
+                      <h3 className="text-xl font-bold text-[#221610] dark:text-[#faf3e8]">{name}</h3>
 
-                      <p className="mt-2 flex items-start gap-2 text-sm text-slate-500 dark:text-[#b4acd0]">
-                        <MapPin size={17} className="mt-0.5 shrink-0 text-orange-700 dark:text-[#fbbf77]" />
+                      <p className="mt-2 flex items-start gap-2 text-sm text-[#6b5041] dark:text-[#c7b09d]">
+                        <MapPin size={17} className="mt-0.5 shrink-0 text-[#9e531a] dark:text-[#e6c88a]" />
                         <span>{stay.location || "Palampur"}</span>
                       </p>
 
                       {stay.institution && (
-                        <p className="mt-1.5 flex items-start gap-2 text-sm text-stone-600 dark:text-[#cfc7de]">
-                          <GraduationCap size={17} className="mt-0.5 shrink-0 text-orange-700 dark:text-[#fbbf77]" />
+                        <p className="mt-1.5 flex items-start gap-2 text-sm text-[#5a3e2e] dark:text-[#decbb8]">
+                          <GraduationCap size={17} className="mt-0.5 shrink-0 text-[#9e531a] dark:text-[#e6c88a]" />
                           <span>{stay.institution}</span>
                         </p>
                       )}
 
                       <div className="mt-4 grid grid-cols-2 gap-2.5 text-sm">
-                        <p className="flex items-center gap-1.5 text-stone-600 dark:text-[#cfc7de]">
-                          <Bath size={15} className="shrink-0 text-orange-700 dark:text-[#fbbf77]" />
+                        <p className="flex items-center gap-1.5 text-[#5a3e2e] dark:text-[#decbb8]">
+                          <Bath size={15} className="shrink-0 text-[#9e531a] dark:text-[#e6c88a]" />
                           <span className="truncate">{stay.bathroom || "Attached"}</span>
                         </p>
-                        <p className="flex items-center gap-1.5 text-stone-600 dark:text-[#cfc7de]">
-                          <Utensils size={15} className="shrink-0 text-orange-700 dark:text-[#fbbf77]" />
+                        <p className="flex items-center gap-1.5 text-[#5a3e2e] dark:text-[#decbb8]">
+                          <Utensils size={15} className="shrink-0 text-[#9e531a] dark:text-[#e6c88a]" />
                           <span className="truncate">{stay.meals || "Not specified"}</span>
                         </p>
-                        <p className="flex items-center gap-1.5 text-stone-600 dark:text-[#cfc7de]">
-                          <BedDouble size={15} className="shrink-0 text-orange-700 dark:text-[#fbbf77]" />
+                        <p className="flex items-center gap-1.5 text-[#5a3e2e] dark:text-[#decbb8]">
+                          <BedDouble size={15} className="shrink-0 text-[#9e531a] dark:text-[#e6c88a]" />
                           <span className="truncate">{stay.beds ? `${stay.beds} bed(s)` : "Beds flexible"}</span>
                         </p>
-                        <p className="flex items-center gap-1.5 text-stone-600 dark:text-[#cfc7de]">
-                          <Wifi size={15} className="shrink-0 text-orange-700 dark:text-[#fbbf77]" />
+                        <p className="flex items-center gap-1.5 text-[#5a3e2e] dark:text-[#decbb8]">
+                          <Wifi size={15} className="shrink-0 text-[#9e531a] dark:text-[#e6c88a]" />
                           <span className="truncate">
                             {facilityItems.some((item) => {
                               const lower = String(item).toLowerCase();
@@ -1926,17 +1926,17 @@ function App() {
                         </p>
                       </div>
 
-                      <div className="mt-4 space-y-3 border-t border-orange-50 pt-3.5 dark:border-[#2e294e]">
+                      <div className="mt-4 space-y-3 border-t border-[#efe4d6] pt-3.5 dark:border-[#422c21]">
                         {furnitureItems.length > 0 && (
                           <div>
-                            <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-orange-800 dark:text-[#fbbf77]">
+                            <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#7f3f10] dark:text-[#e6c88a]">
                               <BedDouble size={13} /> Furnished With
                             </p>
                             <div className="flex flex-wrap gap-1.5">
                               {furnitureItems.map((item, index) => (
                                 <span
                                   key={`furniture-${stay.id}-${index}`}
-                                  className="rounded-lg border border-orange-100 bg-[#fff6ed] px-2.5 py-1 text-xs font-medium text-stone-700 transition-colors dark:border-[#423868] dark:bg-[#242246] dark:text-[#f6dfc5]"
+                                  className="rounded-lg border border-[#e8d7c3] bg-[#faf2e6] px-2.5 py-1 text-xs font-medium text-[#3b261c] transition-colors dark:border-[#593e30] dark:bg-[#35231b] dark:text-[#f0d9a8]"
                                 >
                                   {item}
                                 </span>
@@ -1947,14 +1947,14 @@ function App() {
 
                         {facilityItems.length > 0 && (
                           <div>
-                            <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-[#c7bed9]">
-                              <ShieldCheck size={13} className="text-orange-700 dark:text-[#fbbf77]" /> Facilities &amp; Amenities
+                            <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5a3e2e] dark:text-[#d6c2ae]">
+                              <ShieldCheck size={13} className="text-[#9e531a] dark:text-[#e6c88a]" /> Facilities &amp; Amenities
                             </p>
                             <div className="flex flex-wrap gap-1.5">
                               {facilityItems.map((facility, index) => (
                                 <span
                                   key={`facility-${stay.id}-${index}`}
-                                  className="rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors dark:border-[#36385c] dark:bg-[#1e2340] dark:text-[#d8d1e8]"
+                                  className="rounded-lg border border-[#e5d9ca] bg-[#f7efe4] px-2.5 py-1 text-xs font-medium text-[#4a3124] transition-colors dark:border-[#4e362a] dark:bg-[#231712] dark:text-[#e3d2c0]"
                                 >
                                   {facility}
                                 </span>
@@ -1964,25 +1964,25 @@ function App() {
                         )}
 
                         {furnitureItems.length === 0 && facilityItems.length === 0 && (
-                          <p className="text-xs text-stone-500 dark:text-[#a69ec0]">
+                          <p className="text-xs text-[#6b5041] dark:text-[#b49c88]">
                             Furnishing and amenity details available on visit.
                           </p>
                         )}
                       </div>
 
                       {stay.description && (
-                        <p className="mt-4 text-sm leading-6 text-stone-600 dark:text-[#cfc7de]">
+                        <p className="mt-4 text-sm leading-6 text-[#5a3e2e] dark:text-[#decbb8]">
                           {stay.description}
                         </p>
                       )}
 
                       <div className="mt-auto pt-4">
-                        <div className="flex items-end justify-between border-t border-slate-100 pt-4 dark:border-[#2e294e]">
+                        <div className="flex items-end justify-between border-t border-[#efe4d6] pt-4 dark:border-[#422c21]">
                           <div>
-                            <p className="text-xs text-slate-500 dark:text-[#a69ec0]">Monthly rent</p>
-                            <p className="text-2xl font-extrabold text-orange-800 dark:text-[#fbbf77]">
+                            <p className="text-xs text-[#6b5041] dark:text-[#b49c88]">Monthly rent</p>
+                            <p className="text-2xl font-extrabold text-[#7f3f10] dark:text-[#e6c88a]">
                               ₹{rent.toLocaleString("en-IN")}
-                              <span className="text-sm font-medium text-slate-500 dark:text-[#a69ec0]">/month</span>
+                              <span className="text-sm font-medium text-[#6b5041] dark:text-[#b49c88]">/month</span>
                             </p>
                           </div>
                         </div>
@@ -1990,7 +1990,7 @@ function App() {
                         <button
                           type="button"
                           onClick={() => { setBookingMessage(""); setBookingError(""); setBookingStay(stay); }}
-                          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-orange-800 active:scale-[0.985] dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_6px_20px_rgba(245,158,11,0.22)]"
+                          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#9e531a] to-[#b86b43] px-4 py-3 font-semibold text-[#faf5ed] transition hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.985] dark:from-[#b86b43] dark:to-[#9e531a] dark:shadow-[0_6px_20px_rgba(230,200,138,0.18)]"
                         >
                           <CalendarDays size={18} /> Book a visit
                         </button>
@@ -2011,14 +2011,14 @@ function App() {
           const photos = (Array.isArray(selectedStay.images) ? selectedStay.images : []).filter(Boolean);
           const allPhotos = photos.length ? photos : [selectedStay.image || selectedStay.imageUrl].filter(Boolean);
           return (
-            <div className={`modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 sm:p-4 dark:bg-black/70 ${closingModal === "stay" ? "is-closing" : ""}`} onClick={() => closeWithAnimation("stay", () => setSelectedStay(null))}>
-              <section role="dialog" aria-modal="true" aria-label="Stay details" className={`modal-panel max-h-[90svh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl transition-colors sm:p-7 dark:border dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#faf3eb] ${closingModal === "stay" ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}>
+            <div className={`modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#1c120e]/65 p-3 sm:p-4 dark:bg-[#0d0806]/78 ${closingModal === "stay" ? "is-closing" : ""}`} onClick={() => closeWithAnimation("stay", () => setSelectedStay(null))}>
+              <section role="dialog" aria-modal="true" aria-label="Stay details" className={`modal-panel max-h-[90svh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-[#e8dac8] bg-[#fffdf9] p-5 shadow-2xl transition-colors sm:p-7 dark:border-[#4a3327] dark:bg-[#2a1c15] dark:text-[#faf3e8] ${closingModal === "stay" ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}>
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold uppercase tracking-wide text-orange-700 dark:text-[#fbbf77]">Stay details</p>
-                    <h2 className="mt-1 wrap-break-word text-2xl font-extrabold text-stone-900 dark:text-[#faf3eb]">{selectedStay.name || selectedStay.title || "Stay details"}</h2>
+                    <p className="text-sm font-bold uppercase tracking-wide text-[#9e531a] dark:text-[#e6c88a]">Stay details</p>
+                    <h2 className="mt-1 wrap-break-word text-2xl font-extrabold text-[#221610] dark:text-[#faf3e8]">{selectedStay.name || selectedStay.title || "Stay details"}</h2>
                   </div>
-                  <button type="button" onClick={() => closeWithAnimation("stay", () => setSelectedStay(null))} aria-label="Close details" className="shrink-0 rounded-full p-2 hover:bg-orange-50 dark:hover:bg-[#272b52]"><X size={20} /></button>
+                  <button type="button" onClick={() => closeWithAnimation("stay", () => setSelectedStay(null))} aria-label="Close details" className="shrink-0 rounded-full p-2 text-[#4a3124] hover:bg-[#f6ebdd] dark:text-[#decbb8] dark:hover:bg-[#3b271e]"><X size={20} /></button>
                 </div>
 
                 {allPhotos.length > 0 && (
@@ -2035,53 +2035,53 @@ function App() {
                   </div>
                 )}
 
-                <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-orange-100 bg-[#fffaf5] p-4 text-sm transition-colors dark:border-[#342e57] dark:bg-[#222546]">
-                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Type</span><br /><strong>{selectedStay.type || selectedStay.roomType || "Not specified"}</strong></p>
-                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Location</span><br /><strong>{selectedStay.location || "Palampur"}</strong></p>
-                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Institution</span><br /><strong>{selectedStay.institution || "Not specified"}</strong></p>
-                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Monthly rent</span><br /><strong className="text-orange-800 dark:text-[#fbbf77]">₹{Number(selectedStay.rent ?? selectedStay.price ?? 0).toLocaleString("en-IN")}</strong></p>
-                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Bathroom</span><br /><strong>{selectedStay.bathroom || "Attached"}</strong></p>
-                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Meals</span><br /><strong>{selectedStay.meals === true ? "Available" : selectedStay.meals === false ? "Not included" : selectedStay.meals || "Not specified"}</strong></p>
-                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Beds in room</span><br /><strong>{selectedStay.beds || "Not specified"}</strong></p>
-                  <p className="min-w-0 break-words"><span className="text-slate-500 dark:text-[#a69ec0]">Furnishing</span><br /><strong>{selectedStay.furnished || "Not specified"}</strong></p>
+                <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-[#e8dac8] bg-[#faf3e9] p-4 text-sm transition-colors dark:border-[#4e362a] dark:bg-[#35231b]">
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Type</span><br /><strong>{selectedStay.type || selectedStay.roomType || "Not specified"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Location</span><br /><strong>{selectedStay.location || "Palampur"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Institution</span><br /><strong>{selectedStay.institution || "Not specified"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Monthly rent</span><br /><strong className="text-[#7f3f10] dark:text-[#e6c88a]">₹{Number(selectedStay.rent ?? selectedStay.price ?? 0).toLocaleString("en-IN")}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Bathroom</span><br /><strong>{selectedStay.bathroom || "Attached"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Meals</span><br /><strong>{selectedStay.meals === true ? "Available" : selectedStay.meals === false ? "Not included" : selectedStay.meals || "Not specified"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Beds in room</span><br /><strong>{selectedStay.beds || "Not specified"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Furnishing</span><br /><strong>{selectedStay.furnished || "Not specified"}</strong></p>
                 </div>
 
                 {selectedStay.description && (
-                  <p className="mt-4 text-sm leading-6 text-stone-600 sm:text-base dark:text-[#cfc7de]">{selectedStay.description}</p>
+                  <p className="mt-4 text-sm leading-6 text-[#5a3e2e] sm:text-base dark:text-[#decbb8]">{selectedStay.description}</p>
                 )}
 
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-orange-100 bg-[#fff7ef] p-4 transition-colors dark:border-[#3e3766] dark:bg-[#242142]">
-                    <p className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-orange-800 dark:text-[#fbbf77]">
+                  <div className="rounded-2xl border border-[#e8d7c3] bg-[#faf2e6] p-4 transition-colors dark:border-[#593e30] dark:bg-[#35231b]">
+                    <p className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#7f3f10] dark:text-[#e6c88a]">
                       <BedDouble size={15} /> Furnished With
                     </p>
                     {furnitureItems.length > 0 ? (
                       <div className="flex flex-wrap gap-2">
                         {furnitureItems.map((item, index) => (
-                          <span key={`detail-furniture-${index}`} className="rounded-lg border border-orange-100 bg-white px-3 py-1 text-xs font-semibold text-stone-700 dark:border-[#423868] dark:bg-[#191d36] dark:text-[#f6dfc5]">
+                          <span key={`detail-furniture-${index}`} className="rounded-lg border border-[#e8dac8] bg-[#fffdf9] px-3 py-1 text-xs font-semibold text-[#3b261c] dark:border-[#573d2f] dark:bg-[#221610] dark:text-[#f0d9a8]">
                             {item}
                           </span>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-stone-500 dark:text-[#a69ec0]">Furnishing items available on request.</p>
+                      <p className="text-xs text-[#6b5041] dark:text-[#b49c88]">Furnishing items available on request.</p>
                     )}
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200/80 bg-slate-50 p-4 transition-colors dark:border-[#36385c] dark:bg-[#1e2340]">
-                    <p className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-[#d8d1e8]">
-                      <ShieldCheck size={15} className="text-orange-700 dark:text-[#fbbf77]" /> Facilities &amp; Amenities
+                  <div className="rounded-2xl border border-[#e5d9ca] bg-[#f7efe4] p-4 transition-colors dark:border-[#4e362a] dark:bg-[#231712]">
+                    <p className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4a3124] dark:text-[#efe3d5]">
+                      <ShieldCheck size={15} className="text-[#9e531a] dark:text-[#e6c88a]" /> Facilities &amp; Amenities
                     </p>
                     {facilityItems.length > 0 ? (
                       <div className="flex flex-wrap gap-2">
                         {facilityItems.map((item, index) => (
-                          <span key={`detail-facility-${index}`} className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 dark:border-[#36385c] dark:bg-[#141830] dark:text-[#d8d1e8]">
+                          <span key={`detail-facility-${index}`} className="rounded-lg border border-[#e5d9ca] bg-[#fffdf9] px-3 py-1 text-xs font-semibold text-[#4a3124] dark:border-[#4e362a] dark:bg-[#1a110d] dark:text-[#e3d2c0]">
                             {item}
                           </span>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-stone-500 dark:text-[#a69ec0]">Additional facilities available on request.</p>
+                      <p className="text-xs text-[#6b5041] dark:text-[#b49c88]">Additional facilities available on request.</p>
                     )}
                   </div>
                 </div>
@@ -2089,7 +2089,7 @@ function App() {
                 <button
                   type="button"
                   onClick={() => { setBookingMessage(""); setBookingError(""); setBookingStay(selectedStay); setSelectedStay(null); }}
-                  className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-orange-800 active:scale-[0.985] dark:bg-[#d9622b] dark:hover:bg-[#ea743d]"
+                  className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#9e531a] to-[#b86b43] px-4 py-3 font-semibold text-[#faf5ed] transition hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.985] dark:from-[#b86b43] dark:to-[#9e531a]"
                 >
                   <CalendarDays size={18} /> Book a visit
                 </button>
@@ -2099,28 +2099,28 @@ function App() {
         })()}
 
         {bookingStay && (
-          <div className={`modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 dark:bg-black/70 ${closingModal === "booking" ? "is-closing" : ""}`} onClick={() => { if (!bookingSubmitting) closeWithAnimation("booking", () => { setBookingStay(null); setBookingError(""); }); }}>
-            <section role="dialog" aria-modal="true" aria-label="Book a visit" className={`modal-panel w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl transition-colors dark:border dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#faf3eb] ${closingModal === "booking" ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}>
-              <div className="flex items-start justify-between gap-4"><div><p className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-orange-700 dark:text-[#fbbf77]"><Sparkles size={15} /> A little step closer</p><h2 className="mt-1 text-2xl font-extrabold">Book a visit</h2><p className="mt-1 text-sm text-stone-600 dark:text-[#cfc7de]">{bookingStay.name || bookingStay.title}</p></div><button type="button" onClick={() => { if (!bookingSubmitting) closeWithAnimation("booking", () => { setBookingStay(null); setBookingError(""); }); }} disabled={bookingSubmitting} aria-label="Close booking form" className="rounded-full p-2 hover:bg-orange-50 dark:hover:bg-[#272b52]"><X size={20} /></button></div>
-              {!currentUser && <p className="mt-4 rounded-xl bg-orange-50 p-3 text-sm text-orange-800 dark:bg-[#262348] dark:text-[#fbbf77]">Please log in to submit a visit request.</p>}
-              {bookingMessage ? <div className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50 p-5 text-center text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-200"><div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-white text-emerald-600 dark:bg-[#191d36] dark:text-emerald-300"><PartyPopper size={25} /></div><p className="font-bold">Request sent with love!</p><p className="mt-1">{bookingMessage}</p></div> : <form className="mt-5 space-y-4" onSubmit={handleBookingSubmit}>
+          <div className={`modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#1c120e]/65 p-4 dark:bg-[#0d0806]/78 ${closingModal === "booking" ? "is-closing" : ""}`} onClick={() => { if (!bookingSubmitting) closeWithAnimation("booking", () => { setBookingStay(null); setBookingError(""); }); }}>
+            <section role="dialog" aria-modal="true" aria-label="Book a visit" className={`modal-panel w-full max-w-md rounded-3xl border border-[#e8dac8] bg-[#fffdf9] p-6 shadow-2xl transition-colors dark:border-[#4a3327] dark:bg-[#2a1c15] dark:text-[#faf3e8] ${closingModal === "booking" ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}>
+              <div className="flex items-start justify-between gap-4"><div><p className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[#9e531a] dark:text-[#e6c88a]"><Sparkles size={15} /> A little step closer</p><h2 className="mt-1 text-2xl font-extrabold text-[#221610] dark:text-[#faf3e8]">Book a visit</h2><p className="mt-1 text-sm text-[#5a3e2e] dark:text-[#decbb8]">{bookingStay.name || bookingStay.title}</p></div><button type="button" onClick={() => { if (!bookingSubmitting) closeWithAnimation("booking", () => { setBookingStay(null); setBookingError(""); }); }} disabled={bookingSubmitting} aria-label="Close booking form" className="rounded-full p-2 text-[#4a3124] hover:bg-[#f6ebdd] dark:text-[#decbb8] dark:hover:bg-[#3b271e]"><X size={20} /></button></div>
+              {!currentUser && <p className="mt-4 rounded-xl bg-[#f4eadc] p-3 text-sm text-[#7f3f10] dark:bg-[#35231b] dark:text-[#f0d9a8]">Please log in to submit a visit request.</p>}
+              {bookingMessage ? <div className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50 p-5 text-center text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-200"><div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-white text-emerald-600 dark:bg-[#2a1c15] dark:text-emerald-300"><PartyPopper size={25} /></div><p className="font-bold">Request sent with love!</p><p className="mt-1">{bookingMessage}</p></div> : <form className="mt-5 space-y-4" onSubmit={handleBookingSubmit}>
                 {bookingError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-rose-950/60 dark:text-rose-200">{bookingError}</p>}
-                <label className="block text-sm font-semibold">Your name<input required name="visitorName" autoComplete="name" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Enter your name" /></label>
-                <label className="block text-sm font-semibold">Phone number<input required name="visitorPhone" type="tel" pattern="[0-9+() -]{7,18}" autoComplete="tel" className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" placeholder="Enter phone number" /></label>
-                <label className="block text-sm font-semibold">Preferred visit date<input required name="visitDate" type="date" min={new Date().toLocaleDateString("en-CA")} className="mt-1 w-full rounded-xl border border-orange-100 px-3 py-3 font-normal dark:border-[#3a3361] dark:bg-[#13172e] dark:text-[#faf3eb]" /></label>
-                <button type="submit" disabled={bookingSubmitting} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]"><CalendarDays size={18} /> {bookingSubmitting ? "Sending..." : "Send visit request"}</button>
+                <label className="block text-sm font-semibold">Your name<input required name="visitorName" autoComplete="name" className="mt-1 w-full rounded-xl border border-[#e6d6c3] bg-[#faf5ed] px-3 py-3 font-normal text-[#221610] dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="Enter your name" /></label>
+                <label className="block text-sm font-semibold">Phone number<input required name="visitorPhone" type="tel" pattern="[0-9+() -]{7,18}" autoComplete="tel" className="mt-1 w-full rounded-xl border border-[#e6d6c3] bg-[#faf5ed] px-3 py-3 font-normal text-[#221610] dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" placeholder="Enter phone number" /></label>
+                <label className="block text-sm font-semibold">Preferred visit date<input required name="visitDate" type="date" min={new Date().toLocaleDateString("en-CA")} className="mt-1 w-full rounded-xl border border-[#e6d6c3] bg-[#faf5ed] px-3 py-3 font-normal text-[#221610] dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8]" /></label>
+                <button type="submit" disabled={bookingSubmitting} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#9e531a] to-[#b86b43] px-4 py-3 font-semibold text-[#faf5ed] transition hover:-translate-y-0.5 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 dark:from-[#b86b43] dark:to-[#9e531a]"><CalendarDays size={18} /> {bookingSubmitting ? "Sending..." : "Send visit request"}</button>
               </form>}
-              {bookingMessage && <button type="button" onClick={() => closeWithAnimation("booking", () => { setBookingStay(null); setBookingError(""); })} className="mt-4 w-full rounded-xl bg-orange-700 px-4 py-3 font-semibold text-white transition hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]">Done</button>}
+              {bookingMessage && <button type="button" onClick={() => closeWithAnimation("booking", () => { setBookingStay(null); setBookingError(""); })} className="mt-4 w-full rounded-xl bg-linear-to-r from-[#9e531a] to-[#b86b43] px-4 py-3 font-semibold text-[#faf5ed] transition hover:brightness-110 dark:from-[#b86b43] dark:to-[#9e531a]">Done</button>}
             </section>
           </div>
         )}
 
-        <section id="colleges" className="border-y border-orange-100/70 bg-white/92 py-14 backdrop-blur-md transition-colors duration-300 dark:border-[#2e294e] dark:bg-[#141830]/88">
+        <section id="colleges" className="border-y border-[#e8dac8] bg-[#fffdf9]/90 py-14 backdrop-blur-md transition-colors duration-300 dark:border-[#3e2a20] dark:bg-[#221610]/90">
           <div className="mx-auto max-w-7xl px-5">
-            <p className="text-sm font-bold uppercase tracking-widest text-orange-700 dark:text-[#fbbf77]">
+            <p className="text-sm font-bold uppercase tracking-widest text-[#9e531a] dark:text-[#e6c88a]">
               Student-focused
             </p>
-            <h2 className="mt-2 text-3xl font-extrabold text-stone-900 dark:text-[#faf3eb]">
+            <h2 className="mt-2 text-3xl font-extrabold text-[#221610] dark:text-[#faf3e8]">
               Explore by institution
             </h2>
 
@@ -2136,14 +2136,14 @@ function App() {
                       .getElementById("stays")
                       ?.scrollIntoView({ behavior: "smooth" });
                   }}
-                  className="rounded-2xl border border-orange-100 bg-[#fffaf5] p-5 text-left font-semibold text-stone-800 shadow-xs transition hover:-translate-y-0.5 hover:border-orange-300 hover:bg-orange-50 hover:shadow-md dark:border-[#342e57] dark:bg-[#1b1f3b] dark:text-[#faf3eb] dark:hover:border-[#fbbf77]/60 dark:hover:bg-[#24294d]"
+                  className="rounded-2xl border border-[#e8dac8] bg-[#faf3e9] p-5 text-left font-semibold text-[#221610] shadow-xs transition hover:-translate-y-0.5 hover:border-[#b86b43] hover:bg-[#f4e8d8] hover:shadow-md dark:border-[#4a3327] dark:bg-[#2a1c15] dark:text-[#faf3e8] dark:hover:border-[#e6c88a]/65 dark:hover:bg-[#38251c]"
                 >
                   <GraduationCap
-                    className="mb-3 text-orange-700 dark:text-[#fbbf77]"
+                    className="mb-3 text-[#9e531a] dark:text-[#e6c88a]"
                     size={25}
                   />
                   {college}
-                  <p className="mt-3 text-sm font-medium text-orange-700 dark:text-[#fbbf77]">
+                  <p className="mt-3 text-sm font-medium text-[#9e531a] dark:text-[#e6c88a]">
                     View stays →
                   </p>
                 </button>
@@ -2153,22 +2153,22 @@ function App() {
         </section>
 
         <section id="about" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-14 sm:px-5 sm:py-16">
-          <div className="overflow-hidden rounded-4xl border border-orange-100/80 bg-[#fff3e8]/95 p-6 shadow-xl backdrop-blur-md transition-colors duration-300 sm:p-8 md:p-12 dark:border-[#342e57] dark:bg-[#191d36]/94">
+          <div className="overflow-hidden rounded-4xl border border-[#e8dac8] bg-[#f4eadc]/95 p-6 shadow-xl backdrop-blur-md transition-colors duration-300 sm:p-8 md:p-12 dark:border-[#4a3327] dark:bg-[#2a1c15]/95">
             <div className="grid items-center gap-9 md:grid-cols-[1.15fr_0.85fr] md:gap-12">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-700 dark:text-[#fbbf77]">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#9e531a] dark:text-[#e6c88a]">
                   About StayHunt
                 </p>
-                <h2 className="mt-3 max-w-xl text-3xl font-extrabold leading-tight text-stone-800 sm:text-4xl dark:text-[#faf3eb]">
+                <h2 className="mt-3 max-w-xl text-3xl font-extrabold leading-tight text-[#221610] sm:text-4xl dark:text-[#faf3e8]">
                   Finding the right stay, made simpler.
                 </h2>
-                <p className="mt-5 max-w-2xl leading-7 text-stone-600 dark:text-[#cfc7de]">
+                <p className="mt-5 max-w-2xl leading-7 text-[#5a3e2e] dark:text-[#decbb8]">
                   Moving to a new city for studies can feel overwhelming.
                   StayHunt helps students explore PGs and rooms around your
                   colleges and universities in Palampur, compare important
                   details, and shortlist places that suit their needs.
                 </p>
-                <p className="mt-3 max-w-2xl leading-7 text-stone-600 dark:text-[#cfc7de]">
+                <p className="mt-3 max-w-2xl leading-7 text-[#5a3e2e] dark:text-[#decbb8]">
                   From room type and monthly rent to facilities and location,
                   the aim is to bring useful accommodation information together
                   in one simple place.
@@ -2176,54 +2176,54 @@ function App() {
                 <a
                   href="#stays"
                   onClick={() => setShowWishlist(false)}
-                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-orange-700 px-6 py-3 font-semibold text-white transition hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d] dark:shadow-[0_6px_22px_rgba(245,158,11,0.24)]"
+                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-[#9e531a] to-[#b86b43] px-6 py-3 font-semibold text-[#faf5ed] transition hover:brightness-110 dark:from-[#b86b43] dark:to-[#9e531a] dark:shadow-[0_6px_22px_rgba(230,200,138,0.2)]"
                 >
                   Browse listings <Search size={17} />
                 </a>
               </div>
 
-              <div className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm transition-colors sm:p-6 dark:border-[#342e57] dark:bg-[#222546]">
-                <h3 className="text-lg font-extrabold text-stone-800 dark:text-[#faf3eb]">
+              <div className="rounded-3xl border border-[#e8dac8] bg-[#fffdf9] p-5 shadow-sm transition-colors sm:p-6 dark:border-[#4e362a] dark:bg-[#221610]">
+                <h3 className="text-lg font-extrabold text-[#221610] dark:text-[#faf3e8]">
                   What you can do on StayHunt
                 </h3>
                 <div className="mt-5 space-y-5">
                   <div className="flex items-start gap-4">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#fff0e5] text-orange-700 transition-colors dark:bg-[#2c2b52] dark:text-[#fbbf77]">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#f4e7d6] text-[#9e531a] transition-colors dark:bg-[#35231b] dark:text-[#e6c88a]">
                       <Search size={21} />
                     </span>
                     <div>
-                      <p className="font-bold text-stone-800 dark:text-[#faf3eb]">Easy exploration</p>
-                      <p className="mt-1 text-sm leading-6 text-stone-600 dark:text-[#cfc7de]">
+                      <p className="font-bold text-[#221610] dark:text-[#faf3e8]">Easy exploration</p>
+                      <p className="mt-1 text-sm leading-6 text-[#5a3e2e] dark:text-[#decbb8]">
                         Browse stays and compare rent, room types and listed facilities.
                       </p>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#fff0e5] text-orange-700 transition-colors dark:bg-[#2c2b52] dark:text-[#fbbf77]">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#f4e7d6] text-[#9e531a] transition-colors dark:bg-[#35231b] dark:text-[#e6c88a]">
                       <MapPin size={21} />
                     </span>
                     <div>
-                      <p className="font-bold text-stone-800 dark:text-[#faf3eb]">Student-focused locations</p>
-                      <p className="mt-1 text-sm leading-6 text-stone-600 dark:text-[#cfc7de]">
+                      <p className="font-bold text-[#221610] dark:text-[#faf3e8]">Student-focused locations</p>
+                      <p className="mt-1 text-sm leading-6 text-[#5a3e2e] dark:text-[#decbb8]">
                         Explore accommodation around institutions in and near Palampur.
                       </p>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#fff0e5] text-orange-700 transition-colors dark:bg-[#2c2b52] dark:text-[#fbbf77]">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#f4e7d6] text-[#9e531a] transition-colors dark:bg-[#35231b] dark:text-[#e6c88a]">
                       <Heart size={21} />
                     </span>
                     <div>
-                      <p className="font-bold text-stone-800 dark:text-[#faf3eb]">Save your favourites</p>
-                      <p className="mt-1 text-sm leading-6 text-stone-600 dark:text-[#cfc7de]">
+                      <p className="font-bold text-[#221610] dark:text-[#faf3e8]">Save your favourites</p>
+                      <p className="mt-1 text-sm leading-6 text-[#5a3e2e] dark:text-[#decbb8]">
                         Keep the stays you like together in your personal wishlist.
                       </p>
                     </div>
                   </div>
                 </div>
-                <div className="mt-6 rounded-2xl bg-orange-700 px-5 py-4 text-white transition-colors dark:bg-gradient-to-r dark:from-[#c2410c] dark:to-[#9a3412]">
-                  <p className="text-lg font-extrabold">Your stay. Your comfort. Your choice.</p>
-                  <p className="mt-1 text-sm leading-6 text-orange-100">
+                <div className="mt-6 rounded-2xl bg-linear-to-r from-[#2b1c15] via-[#4a2b19] to-[#874518] px-5 py-4 text-[#faf3e8] transition-colors dark:border dark:border-[#593e30] dark:from-[#382319] dark:via-[#61341b] dark:to-[#9e531a]">
+                  <p className="text-lg font-extrabold text-[#faf3e8]">Your stay. Your comfort. Your choice.</p>
+                  <p className="mt-1 text-sm leading-6 text-[#f0d9a8]">
                     Making the student stay search a little easier.
                   </p>
                 </div>
@@ -2235,43 +2235,43 @@ function App() {
 
       </main>
 
-      {showTerms && <div className={`modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4 dark:bg-black/70 ${closingModal === "terms" ? "is-closing" : ""}`} onClick={() => closeWithAnimation("terms", () => setShowTerms(false))}><section role="dialog" aria-modal="true" aria-label="Terms and Conditions" className={`modal-panel max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl transition-colors dark:border dark:border-[#342e57] dark:bg-[#191d36] dark:text-[#faf3eb] ${closingModal === "terms" ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-[#fbbf77]">StayHunt</p><h2 className="mt-1 text-2xl font-extrabold">Terms &amp; Conditions</h2></div><button type="button" onClick={() => closeWithAnimation("terms", () => setShowTerms(false))} aria-label="Close terms" className="rounded-full p-2 hover:bg-orange-50 dark:hover:bg-[#272b52]"><X size={20}/></button></div><div className="mt-5 space-y-4 text-sm leading-6 text-stone-600 dark:text-[#cfc7de]"><p><strong className="dark:text-[#faf3eb]">1. Informational purpose:</strong> StayHunt helps students discover and compare accommodation listings. Listing information is provided by property owners or administrators and should be confirmed before making a decision.</p><p><strong className="dark:text-[#faf3eb]">2. Accuracy and availability:</strong> Rent, facilities, photographs, furnishing, bed count and availability may change. Contact the property provider and verify all details in person before paying any amount.</p><p><strong className="dark:text-[#faf3eb]">3. Visit requests:</strong> Submitting a visit request is only a request to contact or arrange a visit. It is not a confirmed booking, rental agreement or guarantee of accommodation.</p><p><strong className="dark:text-[#faf3eb]">4. User responsibility:</strong> Users should provide accurate contact details, communicate respectfully and independently review the property, terms, safety and payment arrangements.</p><p><strong className="dark:text-[#faf3eb]">5. Payments:</strong> Do not send money based only on a listing or a message. Verify the property and the person receiving payment directly before making any payment.</p><p><strong className="dark:text-[#faf3eb]">6. Changes:</strong> StayHunt may update listings or these terms as the service changes. Continued use of the website means you acknowledge the latest displayed terms.</p><p><strong className="dark:text-[#faf3eb]">7. Contact:</strong> For website-related queries, use the contact details shown in the footer.</p></div><button type="button" onClick={() => closeWithAnimation("terms", () => setShowTerms(false))} className="mt-6 w-full rounded-xl bg-orange-700 px-4 py-3 font-bold text-white transition hover:bg-orange-800 dark:bg-[#d9622b] dark:hover:bg-[#ea743d]">I understand</button></section></div>}
+      {showTerms && <div className={`modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#1c120e]/60 p-4 dark:bg-[#0d0806]/78 ${closingModal === "terms" ? "is-closing" : ""}`} onClick={() => closeWithAnimation("terms", () => setShowTerms(false))}><section role="dialog" aria-modal="true" aria-label="Terms and Conditions" className={`modal-panel max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-[#e8dac8] bg-[#fffdf9] p-6 shadow-2xl transition-colors dark:border-[#4a3327] dark:bg-[#2a1c15] dark:text-[#faf3e8] ${closingModal === "terms" ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-[#9e531a] dark:text-[#e6c88a]">StayHunt</p><h2 className="mt-1 text-2xl font-extrabold text-[#221610] dark:text-[#faf3e8]">Terms &amp; Conditions</h2></div><button type="button" onClick={() => closeWithAnimation("terms", () => setShowTerms(false))} aria-label="Close terms" className="rounded-full p-2 text-[#4a3124] hover:bg-[#f6ebdd] dark:text-[#decbb8] dark:hover:bg-[#3b271e]"><X size={20}/></button></div><div className="mt-5 space-y-4 text-sm leading-6 text-[#5a3e2e] dark:text-[#decbb8]"><p><strong className="text-[#221610] dark:text-[#faf3e8]">1. Informational purpose:</strong> StayHunt helps students discover and compare accommodation listings. Listing information is provided by property owners or administrators and should be confirmed before making a decision.</p><p><strong className="text-[#221610] dark:text-[#faf3e8]">2. Accuracy and availability:</strong> Rent, facilities, photographs, furnishing, bed count and availability may change. Contact the property provider and verify all details in person before paying any amount.</p><p><strong className="text-[#221610] dark:text-[#faf3e8]">3. Visit requests:</strong> Submitting a visit request is only a request to contact or arrange a visit. It is not a confirmed booking, rental agreement or guarantee of accommodation.</p><p><strong className="text-[#221610] dark:text-[#faf3e8]">4. User responsibility:</strong> Users should provide accurate contact details, communicate respectfully and independently review the property, terms, safety and payment arrangements.</p><p><strong className="text-[#221610] dark:text-[#faf3e8]">5. Payments:</strong> Do not send money based only on a listing or a message. Verify the property and the person receiving payment directly before making any payment.</p><p><strong className="text-[#221610] dark:text-[#faf3e8]">6. Changes:</strong> StayHunt may update listings or these terms as the service changes. Continued use of the website means you acknowledge the latest displayed terms.</p><p><strong className="text-[#221610] dark:text-[#faf3e8]">7. Contact:</strong> For website-related queries, use the contact details shown in the footer.</p></div><button type="button" onClick={() => closeWithAnimation("terms", () => setShowTerms(false))} className="mt-6 w-full rounded-xl bg-linear-to-r from-[#9e531a] to-[#b86b43] px-4 py-3 font-bold text-[#faf5ed] transition hover:brightness-110 dark:from-[#b86b43] dark:to-[#9e531a]">I understand</button></section></div>}
 
-      <footer className="relative z-10 border-t border-orange-100/80 bg-[#fff7ef]/95 px-5 pb-6 pt-10 backdrop-blur-md transition-colors duration-300 dark:border-[#2e294e] dark:bg-[#141830]/95">
+      <footer className="relative z-10 border-t border-[#e8dac8] bg-[#f6eee3]/95 px-5 pb-6 pt-10 backdrop-blur-md transition-colors duration-300 dark:border-[#3e2a20] dark:bg-[#221610]/96">
         <div className="mx-auto grid max-w-7xl gap-9 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
-            <a href="#home" onClick={scrollToTop} className="inline-flex items-center text-2xl font-extrabold tracking-tight text-stone-800 dark:text-[#faf3eb]">
-              Stay<span className="text-orange-700 dark:text-[#fbbf77]">Hunt</span><Sparkles size={15} className="ml-1 text-orange-500 dark:text-[#fbbf77]" />
+            <a href="#home" onClick={scrollToTop} className="inline-flex items-center text-2xl font-extrabold tracking-tight text-[#221610] dark:text-[#faf3e8]">
+              Stay<span className="text-[#9e531a] dark:text-[#e6c88a]">Hunt</span><Sparkles size={15} className="ml-1 text-[#b86b43] dark:text-[#e6c88a]" />
             </a>
-            <p className="mt-3 max-w-md text-sm leading-7 text-stone-600 dark:text-[#cfc7de]">A student-focused accommodation finder to help you explore rooms and PGs around Palampur and nearby institutions.</p>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700 dark:text-[#fbbf77]">Your stay. Your comfort. Your choice.</p>
+            <p className="mt-3 max-w-md text-sm leading-7 text-[#5a3e2e] dark:text-[#decbb8]">A student-focused accommodation finder to help you explore rooms and PGs around Palampur and nearby institutions.</p>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#9e531a] dark:text-[#e6c88a]">Your stay. Your comfort. Your choice.</p>
           </div>
           <div>
-            <h3 className="font-extrabold text-stone-800 dark:text-[#faf3eb]">Quick links</h3>
-            <div className="mt-4 flex flex-col items-start gap-3 text-sm text-stone-600 dark:text-[#cfc7de]">
-              <button type="button" onClick={openStays} className="transition hover:text-orange-700 dark:hover:text-[#fbbf77]">Explore stays</button>
-              <button type="button" onClick={openWishlist} className="transition hover:text-orange-700 dark:hover:text-[#fbbf77]">My wishlist</button>
-              <a href="#about" className="transition hover:text-orange-700 dark:hover:text-[#fbbf77]">About us</a>
-              <button type="button" onClick={() => setShowTerms(true)} className="transition hover:text-orange-700 dark:hover:text-[#fbbf77]">Terms &amp; Conditions</button>
+            <h3 className="font-extrabold text-[#221610] dark:text-[#faf3e8]">Quick links</h3>
+            <div className="mt-4 flex flex-col items-start gap-3 text-sm text-[#5a3e2e] dark:text-[#decbb8]">
+              <button type="button" onClick={openStays} className="transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]">Explore stays</button>
+              <button type="button" onClick={openWishlist} className="transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]">My wishlist</button>
+              <a href="#about" className="transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]">About us</a>
+              <button type="button" onClick={() => setShowTerms(true)} className="transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]">Terms &amp; Conditions</button>
             </div>
           </div>
           <div>
-            <h3 className="font-extrabold text-stone-800 dark:text-[#faf3eb]">Contact</h3>
-            <div className="mt-4 space-y-3 text-sm text-stone-600 dark:text-[#cfc7de]">
-              <a href="tel:9317424196" className="block transition hover:text-orange-700 dark:hover:text-[#fbbf77]">+91 9317424196</a>
+            <h3 className="font-extrabold text-[#221610] dark:text-[#faf3e8]">Contact</h3>
+            <div className="mt-4 space-y-3 text-sm text-[#5a3e2e] dark:text-[#decbb8]">
+              <a href="tel:9317424196" className="block transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]">+91 9317424196</a>
               <p>Palampur, Kangra,<br />Himachal Pradesh, India</p>
             </div>
           </div>
         </div>
-        <div className="mx-auto mt-9 flex max-w-7xl flex-col justify-between gap-2 border-t border-orange-100 pt-5 text-xs text-stone-500 sm:flex-row dark:border-[#2e294e] dark:text-[#a69ec0]">
+        <div className="mx-auto mt-9 flex max-w-7xl flex-col justify-between gap-2 border-t border-[#e8dac8] pt-5 text-xs text-[#6b5041] sm:flex-row dark:border-[#3e2a20] dark:text-[#b49c88]">
           <p>© {new Date().getFullYear()} StayHunt. All rights reserved.</p>
           <p>Made for students, with care · Palampur, Himachal Pradesh</p>
         </div>
       </footer>
       <div className="fixed bottom-5 right-4 z-40 flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
-        {showBackToTop && <button type="button" onClick={scrollToTop} aria-label="Back to top" title="Back to top" className="floating-action inline-flex h-11 w-11 items-center justify-center rounded-full border border-orange-100 bg-white text-orange-800 transition hover:-translate-y-1 hover:bg-orange-50 dark:border-[#3e3766] dark:bg-[#191d36] dark:text-[#fbbf77] dark:hover:bg-[#262b4f]"><ArrowUp size={19} /></button>}
+        {showBackToTop && <button type="button" onClick={scrollToTop} aria-label="Back to top" title="Back to top" className="floating-action inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#e8dac8] bg-[#fffdf9] text-[#7f3f10] transition hover:-translate-y-1 hover:bg-[#f4e7d6] dark:border-[#573d2f] dark:bg-[#2a1c15] dark:text-[#e6c88a] dark:hover:bg-[#38251c]"><ArrowUp size={19} /></button>}
       </div>
-      {toastMessage && <div role="status" className="fixed bottom-5 left-1/2 z-100 -translate-x-1/2 rounded-full bg-stone-900 px-5 py-3 text-sm font-semibold text-white shadow-xl dark:border dark:border-[#443c70] dark:bg-[#222546] dark:text-[#faf3eb]">{toastMessage}</div>}
+      {toastMessage && <div role="status" className="fixed bottom-5 left-1/2 z-100 -translate-x-1/2 rounded-full bg-[#221610] px-5 py-3 text-sm font-semibold text-[#faf5ed] shadow-xl dark:border dark:border-[#593e30] dark:bg-[#35231b] dark:text-[#faf3e8]">{toastMessage}</div>}
         </>
       )}
     </div>
