@@ -1,9 +1,6 @@
 import { ArrowLeft, MapPin, ShieldCheck, Sparkles } from "lucide-react";
-import ThemeToggle from "./ThemeToggle";
 
 export default function AuthScreen({
-  theme,
-  onToggleTheme,
   onBackToWelcome,
   authMode,
   setAuthMode,
@@ -22,7 +19,7 @@ export default function AuthScreen({
     <div className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-x-clip">
       {/* Separate Auth Top Bar */}
       <header className="relative z-10 border-b border-[#e8dac8]/85 bg-[#fffdf9]/88 backdrop-blur-md transition-colors duration-300 dark:border-[#463025] dark:bg-[#231711]/90">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 py-3.5 pl-4 pr-14 sm:py-4 sm:pl-6 sm:pr-16">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -37,8 +34,6 @@ export default function AuthScreen({
               <Sparkles size={13} className="ml-1 text-[#b86b43] dark:text-[#e6c88a]" />
             </span>
           </div>
-
-          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
         </div>
       </header>
 

@@ -1062,6 +1062,26 @@ function App() {
         .cozy-star-bob { animation: cozyStarBob 5.8s ease-in-out infinite; }
         .cozy-leaf-shadow { animation: cozyLeafShadow 9s ease-in-out infinite; }
         .theme-icon-spin { animation: themeIconSpin .28s cubic-bezier(.16,1,.3,1); }
+        @keyframes pullCordSway { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+        @keyframes pullCordRecoil {
+          0% { transform: rotate(0deg); }
+          18% { transform: rotate(7deg); }
+          38% { transform: rotate(-5.2deg); }
+          58% { transform: rotate(3.2deg); }
+          78% { transform: rotate(-1.6deg); }
+          100% { transform: rotate(0deg); }
+        }
+        @keyframes pullKnobGlowBurst {
+          0% { transform: translate(-50%, -50%) scale(0.75); opacity: 0.4; }
+          32% { transform: translate(-50%, -50%) scale(1.38); opacity: 1; }
+          100% { transform: translate(-50%, -50%) scale(1); opacity: 0.55; }
+        }
+        @keyframes pullStarTwinkle { 0%,100% { opacity: 0.35; transform: scale(0.78) rotate(0deg); } 50% { opacity: 1; transform: scale(1.18) rotate(14deg); } }
+        .pull-cord-sway { animation: pullCordSway 4.8s ease-in-out infinite; }
+        .pull-cord-dragging { animation: none; }
+        .pull-cord-recoil { animation: pullCordRecoil 1.05s cubic-bezier(0.22, 1, 0.36, 1) 1; }
+        .pull-knob-glow-burst { animation: pullKnobGlowBurst 760ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .pull-star-twinkle { animation: pullStarTwinkle 3.2s ease-in-out infinite; }
         .empty-wishlist-icon { animation: emptyHeartFloat 3s ease-in-out infinite, softPulse 3s ease-in-out infinite; }
         .empty-state-bob { animation: emptyHeartFloat 3.4s ease-in-out infinite; }
         .floating-action { animation: fadeUp .25s ease-out both; box-shadow: 0 10px 28px rgba(34,22,16,.2); }
@@ -1159,7 +1179,7 @@ function App() {
           .fixed.bottom-5.right-4 { right:12px !important; bottom:calc(12px + env(safe-area-inset-bottom)) !important; }
         }
         @media (max-width: 390px) {
-          header > div { padding-left:12px !important; padding-right:12px !important; }
+          header > div { padding-left:12px !important; padding-right:48px !important; }
           header a[href="#home"] { font-size:1.28rem !important; }
           .stay-card .p-5 { padding:14px !important; }
           .stay-card h3 { font-size:1.05rem !important; }
@@ -1169,14 +1189,14 @@ function App() {
         @media (prefers-reduced-motion: reduce) {
           *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
           .cloud, .cozy-float-sparkle, .hero-dotted-path, .hero-pin-ring, .window-dust-mote, .window-bird-flight-1, .window-bird-flight-2, .window-bird-flight-3, .cozy-leaf-shadow { display:none !important; }
-          .cozy-star-bob, .window-sun-shaft, .window-lamp-glow, .window-curtain-shimmer-l, .window-curtain-shimmer-r, .window-night-twinkle, .welcome-btn-sparkle, .welcome-btn-arrow, .puppy-walk-bob, .puppy-leg-a, .puppy-leg-b, .puppy-tail-wag, .puppy-ear-bob, .puppy-shadow, .puppy-paw-1, .puppy-paw-2 { animation: none !important; }
+          .cozy-star-bob, .window-sun-shaft, .window-lamp-glow, .window-curtain-shimmer-l, .window-curtain-shimmer-r, .window-night-twinkle, .welcome-btn-sparkle, .welcome-btn-arrow, .puppy-walk-bob, .puppy-leg-a, .puppy-leg-b, .puppy-tail-wag, .puppy-ear-bob, .puppy-shadow, .puppy-paw-1, .puppy-paw-2, .pull-cord-sway, .pull-cord-recoil, .pull-knob-glow-burst, .pull-star-twinkle { animation: none !important; }
           [data-reveal] { opacity:1; transform:none; }
         }
       `}</style>
+      <ThemeToggle theme={theme} onToggle={toggleTheme} />
       {showWelcomeIntro ? (
         <WelcomeIntro
           theme={theme}
-          onToggleTheme={toggleTheme}
           onExplore={handleExploreStayHunt}
         />
       ) : !authReady ? (
@@ -1198,8 +1218,6 @@ function App() {
         <>
           <InteractiveBackdrop theme={theme} />
           <AuthScreen
-            theme={theme}
-            onToggleTheme={toggleTheme}
             onBackToWelcome={() => {
               setShowWelcomeIntro(true);
               window.scrollTo({ top: 0, behavior: "auto" });
@@ -1222,7 +1240,7 @@ function App() {
         <>
       <InteractiveBackdrop theme={theme} />
       <header className="sticky top-0 z-30 border-b border-[#e8dac8] bg-[#fffdf9]/94 backdrop-blur transition-colors duration-300 dark:border-[#463025] dark:bg-[#231711]/94">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-5 sm:py-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 py-3 pl-4 pr-14 sm:gap-3 sm:py-4 sm:pl-5 sm:pr-16 xl:pr-20">
           <a href="#home" onClick={() => setMobileMenuOpen(false)} className="shrink-0 whitespace-nowrap text-[1.65rem] font-extrabold tracking-tight text-[#221610] transition hover:opacity-90 sm:text-2xl dark:text-[#faf3e8]">
             Stay<span className="text-[#9e531a] dark:text-[#e6c88a]">Hunt</span><span className="ml-1 inline-block align-top text-[#b86b43] dark:text-[#e6c88a]"><Sparkles size={13} /></span>
           </a>
@@ -1230,14 +1248,12 @@ function App() {
             <button type="button" onClick={openStays} className="nav-pill-link inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-[#3b261c] hover:bg-[#f6ede0] hover:text-[#9e531a] dark:text-[#decbb8] dark:hover:bg-[#38261d] dark:hover:text-[#e6c88a]"><Search size={16} /> Explore</button>
             <button type="button" onClick={openWishlist} className={`nav-pill-link inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-[#3b261c] hover:bg-[#f6ede0] hover:text-[#9e531a] dark:text-[#decbb8] dark:hover:bg-[#38261d] dark:hover:text-[#e6c88a] ${showWishlist ? "text-[#9e531a] dark:text-[#e6c88a]" : ""}`}><Heart size={17} className={showWishlist ? "fill-rose-500 text-rose-500" : ""} /> Wishlist <span className="rounded-full bg-[#f4ebdf] px-2 py-0.5 text-xs text-[#7f3f10] dark:bg-[#3a271d] dark:text-[#f0d9a8]">{wishlist.length}</span></button>
             <a href="#about" className="nav-pill-link shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-[#3b261c] hover:bg-[#f6ede0] hover:text-[#9e531a] dark:text-[#decbb8] dark:hover:bg-[#38261d] dark:hover:text-[#e6c88a]">About</a>
-            <ThemeToggle theme={theme} onToggle={toggleTheme} />
             {currentUser && accountRole === "provider" && !isAdmin && !adminChecking && <button type="button" onClick={() => { setShowProviderDashboard(true); setShowWishlist(false); setShowAdminDashboard(false); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-[#dcc7ae] px-3 py-2 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#38261d]"><Building2 size={15} className="mr-1 inline" /> Provider Dashboard</button>}
             {currentUser && isAdmin && !adminChecking && <button type="button" onClick={() => { setShowAdminDashboard(true); setAdminTab("overview"); setShowWishlist(false); setShowProviderDashboard(false); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full bg-[#9e531a] px-4 py-2.5 text-sm font-semibold text-[#faf5ed] shadow-sm hover:bg-[#844212] dark:bg-[#b86b43] dark:hover:bg-[#9e531a] dark:shadow-[0_4px_16px_rgba(230,200,138,0.2)]"><span className="mr-1">✿</span> Admin Dashboard</button>}
             {currentUser && !isAdmin && !adminChecking && <button type="button" onClick={() => setShowMyRequests(true)} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-[#dcc7ae] px-3 py-2 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#38261d]">My Requests{studentRequests.filter((item) => item.status === "Pending").length > 0 ? ` (${studentRequests.filter((item) => item.status === "Pending").length})` : ""}</button>}
             {currentUser ? <div className="relative"><button type="button" onClick={() => setShowProfile((open) => !open)} aria-label="Open profile menu" aria-expanded={showProfile} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#dcc7ae] bg-[#fffdf9] text-[#3b261c] transition hover:border-[#b86b43] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:bg-[#2c1d16] dark:text-[#faf3e8] dark:hover:border-[#e6c88a] dark:hover:bg-[#38261d]"><UserRound size={20} /></button>{showProfile && <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-4 shadow-xl dark:border-[#4a3327] dark:bg-[#2a1c15] dark:text-[#faf3e8]"><p className="font-bold">My Profile</p><p className="mt-1 break-all text-sm text-[#6e5242] dark:text-[#b89f8b]">{currentUser.displayName || currentUser.email || "Signed in"}</p><div className="my-3 border-t border-[#efe4d4] dark:border-[#463025]" /><button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 dark:text-rose-300 dark:hover:bg-rose-950/50"><LogOut size={17} /> Logout</button></div>}</div> : <><button type="button" onClick={() => { setAuthMode("signup"); setSignupRole("provider"); setAuthError(""); setShowWelcomeIntro(false); }} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full border border-[#dcc7ae] px-3 py-2.5 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#38261d]">Join as Provider</button><button type="button" onClick={() => openAuth("login")} className="nav-pill-link shrink-0 whitespace-nowrap rounded-full bg-[#9e531a] px-4 py-2.5 text-sm font-semibold text-[#faf5ed] hover:bg-[#844212] dark:bg-[#b86b43] dark:hover:bg-[#9e531a] dark:shadow-[0_4px_16px_rgba(230,200,138,0.2)]">Login</button></>}
           </nav>
           <div className="flex items-center gap-2 md:hidden">
-            <ThemeToggle theme={theme} onToggle={toggleTheme} />
             <button type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#dcc7ae] bg-[#fffdf9] text-[#4a3124] transition-colors dark:border-[#573d2f] dark:bg-[#2c1d16] dark:text-[#e6c88a]" aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}>{mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}</button>
           </div>
         </div>
@@ -1282,7 +1298,7 @@ function App() {
       {showProviderDashboard && currentUser && accountRole === "provider" && !isAdmin && (
         <section className="fixed inset-0 z-70 overflow-y-auto bg-[#faf5ed] transition-colors duration-300 dark:bg-[#1c120e] dark:text-[#faf3e8]">
           <div className="sticky top-0 z-10 border-b border-[#e8dac8] bg-[#fffdf9]/95 backdrop-blur transition-colors dark:border-[#463025] dark:bg-[#231711]/95">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
+            <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 py-4 pl-4 pr-14 sm:pl-6 sm:pr-16 xl:pr-20">
               <div><p className="text-xs font-bold uppercase tracking-widest text-[#9e531a] dark:text-[#e6c88a]">StayHunt Partner</p><h1 className="text-xl font-extrabold sm:text-2xl">Accommodation Provider</h1></div>
               <button type="button" onClick={() => setShowProviderDashboard(false)} className="rounded-full border border-[#dcc7ae] px-4 py-2 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#38261d]">Back to website</button>
             </div>
@@ -1360,7 +1376,7 @@ function App() {
       {showAdminDashboard && isAdmin && (
         <section className="fixed inset-0 z-70 overflow-y-auto bg-[#faf5ed] transition-colors duration-300 dark:bg-[#1c120e] dark:text-[#faf3e8]">
           <div className="sticky top-0 z-10 border-b border-[#e8dac8] bg-[#fffdf9]/95 backdrop-blur transition-colors dark:border-[#463025] dark:bg-[#231711]/95">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
+            <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 py-4 pl-4 pr-14 sm:pl-6 sm:pr-16 xl:pr-20">
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-[#9e531a] dark:text-[#e6c88a]">StayHunt</p>
                 <h1 className="text-xl font-extrabold sm:text-2xl">Admin Dashboard</h1>

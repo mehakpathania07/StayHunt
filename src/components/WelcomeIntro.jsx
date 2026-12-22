@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
-import ThemeToggle from "./ThemeToggle";
 
 const DAY_ROOM_PHOTO = "/assets/aistudio/5e4d882ef07de1454d128742cf6224b4_71632fbf.jpg";
 const SUN_FLARE_PHOTO = "/assets/aistudio/d7d6732fd92cf7482717297b0c126c33_1089f1c1.jpg";
@@ -76,7 +75,7 @@ function InteractiveWord({ text, startIndex = 0, highlight = false, poppedIndex,
   );
 }
 
-export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
+export default function WelcomeIntro({ theme, onExplore }) {
   const isNight = theme === "night";
   const canvasRef = useRef(null);
   const cursorElRef = useRef(null);
@@ -653,12 +652,11 @@ export default function WelcomeIntro({ theme, onToggleTheme, onExplore }) {
       {/* =====================================================================
           TOP BAR: StayHunt Logo & Light/Night Toggle
          ===================================================================== */}
-      <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4 sm:px-6 sm:py-5">
+      <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between py-4 pl-4 pr-14 sm:py-5 sm:pl-6 sm:pr-16">
         <span className="welcome-display-font inline-flex items-center whitespace-nowrap shrink-0 text-xl font-extrabold tracking-tight text-[#221610] sm:text-2xl dark:text-[#faf3e8] dark:drop-shadow-[0_2px_12px_rgba(14,8,5,0.65)]">
           Stay<span className="text-[#9e531a] dark:text-[#e6c88a]">Hunt</span>
           <Sparkles size={13} className="ml-1 text-[#b86b43] dark:text-[#e6c88a]" />
         </span>
-        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
       </header>
 
       {/* =====================================================================
