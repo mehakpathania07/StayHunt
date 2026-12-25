@@ -26,8 +26,13 @@ import {
   ref,
   uploadBytesResumable,
 } from "firebase/storage";
-import { db, isStorageConfigured, storage } from "../firebase";
-import { LEGAL_VERSIONS } from "../data/legalPolicies";
+import {
+  PROVIDER_DOCUMENT_UPLOADS_ENABLED,
+  db,
+  isStorageConfigured,
+  storage,
+} from "../firebase";
+import { CONTACT_EMAIL, LEGAL_VERSIONS } from "../data/legalPolicies";
 import {
   DOCUMENT_CATEGORIES,
   formatFileSize,
@@ -143,7 +148,10 @@ export default function ProviderVerificationPanel({ currentUser, onOpenLegal }) 
   const status = record?.status || "Not Submitted";
   const statusMeta = getVerificationStatusMeta(status);
   const consentSatisfied = Boolean(consentChecked || record?.consentGiven);
+  const uploadsEnabled = PROVIDER_DOCUMENT_UPLOADS_ENABLED && Boolean(storage && isStorageConfigured);
+
   const canSubmit =
+    uploadsEnabled &&
     consentSatisfied &&
     Boolean(docsMap.identityProof?.storagePath) &&
     Boolean(docsMap.ownershipProof?.storagePath) &&
@@ -174,6 +182,13 @@ export default function ProviderVerificationPanel({ currentUser, onOpenLegal }) 
     setPanelError("");
     setPanelNotice("");
 
+    if (!uploadsEnabled) {
+      setPanelError(
+        "Document verification uploads are temporarily unavailable. You can still submit accommodation listings for admin review."
+      );
+      return;
+    }
+
     if (!consentSatisfied) {
       setPanelError(
         "Please read and check the document consent box before uploading."
@@ -186,7 +201,7 @@ export default function ProviderVerificationPanel({ currentUser, onOpenLegal }) 
     }
     if (!db || !storage || !isStorageConfigured) {
       setPanelError(
-        "Firebase Storage is not configured yet. Add VITE_FIREBASE_STORAGE_BUCKET to your environment variables."
+        "Document verification uploads are temporarily unavailable."
       );
       return;
     }
@@ -305,6 +320,10 @@ export default function ProviderVerificationPanel({ currentUser, onOpenLegal }) 
   }
 
   async function handleRemoveDocument(categoryKey) {
+    if (!uploadsEnabled) {
+      setPanelError("Document management is temporarily unavailable while uploads are paused.");
+      return;
+    }
     const existing = docsMap[categoryKey];
     if (!existing || !currentUser || !db) return;
 
@@ -357,8 +376,8 @@ export default function ProviderVerificationPanel({ currentUser, onOpenLegal }) 
   }
 
   async function handlePreviewDocument(docMeta, label) {
-    if (!storage || !docMeta?.storagePath) {
-      setPanelError("Preview unavailable because Firebase Storage is not configured.");
+    if (!uploadsEnabled || !storage || !docMeta?.storagePath) {
+      setPanelError("Document preview is temporarily unavailable.");
       return;
     }
 
@@ -400,6 +419,11 @@ export default function ProviderVerificationPanel({ currentUser, onOpenLegal }) 
     setCameraError("");
     revokeCapturedPreview();
     setCapturedBlob(null);
+
+    if (!uploadsEnabled) {
+      setPanelError("Document capture and upload are temporarily unavailable.");
+      return;
+    }
 
     if (!consentSatisfied) {
       setPanelError(
@@ -615,7 +639,38 @@ export default function ProviderVerificationPanel({ currentUser, onOpenLegal }) 
         </ul>
       </div>
 
+      {/* Clear Notice when Document Uploads are Temporarily Disabled */}
+      {!PROVIDER_DOCUMENT_UPLOADS_ENABLED && (
+        <div
+          role="status"
+          className="mt-4 rounded-2xl border border-[#e3c499] bg-[#fbf0df] p-4 text-sm leading-6 text-[#5f310f] dark:border-[#63442e] dark:bg-[#3a271d] dark:text-[#f0d9a8]"
+        >
+          <p className="font-bold text-[#4a240a] dark:text-[#fae6b8]">
+            Document verification uploads are temporarily unavailable
+          </p>
+          <p className="mt-1 text-xs leading-5 sm:text-[13px]">
+            File uploads and camera document capture are currently paused, and
+            you do not need to upload documents right now to use StayHunt. You
+            can still create your provider account, add accommodation listings,
+            and manage availability normally — all listings are manually reviewed
+            by an administrator before going live. Any previously saved
+            verification records remain safely preserved.
+          </p>
+          <p className="mt-2 text-xs leading-5 sm:text-[13px]">
+            For manual verification inquiries, please email{" "}
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="font-bold underline decoration-[#b86b43]/60 underline-offset-2 hover:text-[#7f3f10] dark:hover:text-[#fff1d0]"
+            >
+              {CONTACT_EMAIL}
+            </a>
+            .
+          </p>
+        </div>
+      )}
+
       {/* Mandatory Privacy & Storage Consent */}
+      {uploadsEnabled && (
       <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[#dcc7ae] bg-[#fbf3e6] p-3.5 text-xs leading-5 text-[#4a3124] sm:text-[13px] dark:border-[#5c4132] dark:bg-[#312119] dark:text-[#eadbc9]">
         <input
           id="provider-doc-consent"
@@ -645,11 +700,6 @@ export default function ProviderVerificationPanel({ currentUser, onOpenLegal }) 
           .
         </label>
       </div>
-
-      {!isStorageConfigured && (
-        <p className="mt-3 rounded-xl border border-[#e3c499] bg-[#fbf0df] p-3 text-xs text-[#7f3f10] dark:border-[#63442e] dark:bg-[#3a271d] dark:text-[#f0d9a8]">
-          Firebase Storage bucket is not configured (`VITE_FIREBASE_STORAGE_BUCKET`). Uploads will work once the bucket env var is added.
-        </p>
       )}
 
       {panelError && (
@@ -749,29 +799,37 @@ export default function ProviderVerificationPanel({ currentUser, onOpenLegal }) 
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handlePreviewDocument(uploaded, category.label)}
-                        className="compact-dot inline-flex items-center gap-1 rounded-lg border border-[#dcc7ae] px-2.5 py-1.5 text-xs font-semibold text-[#4a3124] hover:bg-[#f4e8d8] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#3a271d]"
-                      >
-                        <Eye size={13} /> Preview
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!consentSatisfied || isBusy}
-                        onClick={() => fileInputRefs.current[category.key]?.click()}
-                        className="compact-dot inline-flex items-center gap-1 rounded-lg border border-[#dcc7ae] px-2.5 py-1.5 text-xs font-semibold text-[#4a3124] hover:bg-[#f4e8d8] disabled:opacity-50 dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#3a271d]"
-                      >
-                        <RefreshCw size={13} /> Replace
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleRemoveDocument(category.key)}
-                        className="compact-dot inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-900/60 dark:text-rose-300 dark:hover:bg-rose-950/50"
-                      >
-                        <Trash2 size={13} /> Remove
-                      </button>
+                      {uploadsEnabled ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handlePreviewDocument(uploaded, category.label)}
+                            className="compact-dot inline-flex items-center gap-1 rounded-lg border border-[#dcc7ae] px-2.5 py-1.5 text-xs font-semibold text-[#4a3124] hover:bg-[#f4e8d8] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#3a271d]"
+                          >
+                            <Eye size={13} /> Preview
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!consentSatisfied || isBusy}
+                            onClick={() => fileInputRefs.current[category.key]?.click()}
+                            className="compact-dot inline-flex items-center gap-1 rounded-lg border border-[#dcc7ae] px-2.5 py-1.5 text-xs font-semibold text-[#4a3124] hover:bg-[#f4e8d8] disabled:opacity-50 dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#3a271d]"
+                          >
+                            <RefreshCw size={13} /> Replace
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleRemoveDocument(category.key)}
+                            className="compact-dot inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-900/60 dark:text-rose-300 dark:hover:bg-rose-950/50"
+                          >
+                            <Trash2 size={13} /> Remove
+                          </button>
+                        </>
+                      ) : (
+                        <span className="rounded-lg border border-[#e3c499] bg-[#fbf0df] px-2.5 py-1 text-[11px] font-semibold text-[#7f3f10] dark:border-[#63442e] dark:bg-[#3a271d] dark:text-[#f0d9a8]">
+                          Preview unavailable
+                        </span>
+                      )}
                     </div>
                   </div>
                 ) : null}
@@ -791,17 +849,21 @@ export default function ProviderVerificationPanel({ currentUser, onOpenLegal }) 
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    disabled={!consentSatisfied || isBusy}
+                    disabled={!uploadsEnabled || !consentSatisfied || isBusy}
                     onClick={() => fileInputRefs.current[category.key]?.click()}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[#d6b999] bg-[#fffdf9] px-3.5 py-2 text-xs font-semibold text-[#4a3124] transition hover:bg-[#f4e8d8] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#5c4132] dark:bg-[#2c1d16] dark:text-[#f0d9a8] dark:hover:bg-[#3a271d]"
                   >
                     <Upload size={14} />
-                    {uploaded ? "Upload replacement" : "Upload from device"}
+                    {!uploadsEnabled
+                      ? "Uploads temporarily unavailable"
+                      : uploaded
+                        ? "Upload replacement"
+                        : "Upload from device"}
                   </button>
 
                   <button
                     type="button"
-                    disabled={!consentSatisfied || isBusy}
+                    disabled={!uploadsEnabled || !consentSatisfied || isBusy}
                     onClick={() => startCamera(category.key)}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[#d6b999] bg-[#fffdf9] px-3.5 py-2 text-xs font-semibold text-[#4a3124] transition hover:bg-[#f4e8d8] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#5c4132] dark:bg-[#2c1d16] dark:text-[#f0d9a8] dark:hover:bg-[#3a271d]"
                   >
@@ -818,9 +880,11 @@ export default function ProviderVerificationPanel({ currentUser, onOpenLegal }) 
       {/* Submit Button */}
       <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-[#6e5242] dark:text-[#b89f8b]">
-          {record?.submittedAt
-            ? `Last submitted: ${formatFirestoreDate(record.submittedAt)}`
-            : "Upload required documents above to submit for manual review."}
+          {!uploadsEnabled
+            ? "Verification document submission is paused while uploads are unavailable. Your existing records are preserved."
+            : record?.submittedAt
+              ? `Last submitted: ${formatFirestoreDate(record.submittedAt)}`
+              : "Upload required documents above to submit for manual review."}
         </p>
         <button
           type="button"

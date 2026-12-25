@@ -27,8 +27,14 @@ export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId
 );
 
+// Feature flag: keep false while staying on the free Firebase Spark plan (no Storage billing).
+// Set to true only if Firebase Storage is enabled in your project later.
+export const PROVIDER_DOCUMENT_UPLOADS_ENABLED = false;
+
 export const isStorageConfigured = Boolean(
-  isFirebaseConfigured && firebaseConfig.storageBucket
+  PROVIDER_DOCUMENT_UPLOADS_ENABLED &&
+    isFirebaseConfigured &&
+    firebaseConfig.storageBucket
 );
 
 let auth = null;
@@ -46,17 +52,13 @@ if (isFirebaseConfigured) {
     const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
     auth = getAuth(app);
     db = getFirestore(app);
-    if (firebaseConfig.storageBucket) {
+    if (PROVIDER_DOCUMENT_UPLOADS_ENABLED && firebaseConfig.storageBucket) {
       try {
         storage = getStorage(app);
       } catch (storageErr) {
         console.warn("Firebase Storage initialization warning:", storageErr);
         storage = null;
       }
-    } else {
-      console.warn(
-        "StayHunt: VITE_FIREBASE_STORAGE_BUCKET is not set. Provider document upload requires Firebase Storage."
-      );
     }
   } catch (err) {
     console.error("Firebase initialization failed:", err);

@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { getBlob, ref } from "firebase/storage";
-import { db, storage } from "../firebase";
+import { PROVIDER_DOCUMENT_UPLOADS_ENABLED, db, storage } from "../firebase";
 import {
   DOCUMENT_CATEGORIES,
   formatFileSize,
@@ -54,10 +54,14 @@ export default function AdminVerificationTab({
     return (item.status || "Not Submitted") === filter;
   });
 
+  const storageAvailable = PROVIDER_DOCUMENT_UPLOADS_ENABLED && Boolean(storage);
+
   async function handleOpenPreview(docMeta, label, providerEmail) {
     setPreviewError("");
-    if (!storage || !docMeta?.storagePath) {
-      setPreviewError("Firebase Storage is not configured.");
+    if (!storageAvailable || !docMeta?.storagePath) {
+      setPreviewError(
+        "Document previews are temporarily unavailable while Firebase Storage is disabled."
+      );
       return;
     }
 
@@ -183,6 +187,22 @@ export default function AdminVerificationTab({
         </div>
       </div>
 
+      {!storageAvailable && (
+        <div
+          role="status"
+          className="mb-4 rounded-2xl border border-[#e3c499] bg-[#fbf0df] p-4 text-sm text-[#5f310f] dark:border-[#63442e] dark:bg-[#3a271d] dark:text-[#f0d9a8]"
+        >
+          <p className="font-bold text-[#4a240a] dark:text-[#fae6b8]">
+            Document storage and previews are temporarily unavailable
+          </p>
+          <p className="mt-1 text-xs leading-5 sm:text-[13px]">
+            Firebase Storage is disabled so StayHunt remains on the free plan.
+            Existing verification records, statuses, and admin approval/rejection
+            controls remain fully preserved and functional.
+          </p>
+        </div>
+      )}
+
       {previewError && (
         <p
           role="alert"
@@ -264,23 +284,29 @@ export default function AdminVerificationTab({
                             <p className="mt-0.5 text-[11px] text-[#6e5242] dark:text-[#b89f8b]">
                               {formatFileSize(docMeta.size)} · {docMeta.contentType}
                             </p>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleOpenPreview(
-                                  docMeta,
-                                  category.label,
-                                  item.providerEmail
-                                )
-                              }
-                              className="compact-dot mt-2.5 inline-flex items-center gap-1 rounded-lg border border-[#d6b999] bg-[#fffdf9] px-2.5 py-1.5 text-xs font-semibold text-[#4a3124] hover:bg-[#f4e8d8] dark:border-[#5c4132] dark:bg-[#2c1d16] dark:text-[#f0d9a8] dark:hover:bg-[#3a271d]"
-                            >
-                              <Eye size={13} /> View privately
-                            </button>
+                            {storageAvailable ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleOpenPreview(
+                                    docMeta,
+                                    category.label,
+                                    item.providerEmail
+                                  )
+                                }
+                                className="compact-dot mt-2.5 inline-flex items-center gap-1 rounded-lg border border-[#d6b999] bg-[#fffdf9] px-2.5 py-1.5 text-xs font-semibold text-[#4a3124] hover:bg-[#f4e8d8] dark:border-[#5c4132] dark:bg-[#2c1d16] dark:text-[#f0d9a8] dark:hover:bg-[#3a271d]"
+                              >
+                                <Eye size={13} /> View privately
+                              </button>
+                            ) : (
+                              <p className="mt-2 inline-flex items-center gap-1 rounded-lg border border-[#e3c499] bg-[#fbf0df] px-2 py-1 text-[11px] font-semibold text-[#7f3f10] dark:border-[#63442e] dark:bg-[#3a271d] dark:text-[#f0d9a8]">
+                                Document unavailable (Storage paused)
+                              </p>
+                            )}
                           </div>
                         ) : (
                           <p className="mt-2 text-xs italic text-[#8a6d59] dark:text-[#9c8270]">
-                            Not uploaded
+                            {storageAvailable ? "Not uploaded" : "Document unavailable"}
                           </p>
                         )}
                       </div>
