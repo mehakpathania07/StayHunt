@@ -35,6 +35,11 @@ import {
   splitFurnishingAndFacilities,
 } from "./data/listingsCatalog";
 import { CONTACT_EMAIL, LEGAL_VERSIONS } from "./data/legalPolicies";
+import {
+  EMPTY_MANUAL_VERIFICATION,
+  sanitizeManualVerificationPayload,
+  validateManualVerificationForm,
+} from "./utils/providerVerification";
 import { auth, db, firebaseInitError } from "./firebase";
 import InteractiveBackdrop from "./components/InteractiveBackdrop";
 import PuppyLoader from "./components/PuppyLoader";
@@ -45,6 +50,14 @@ import EmailVerificationScreen from "./components/EmailVerificationScreen";
 import LegalModal from "./components/LegalModal";
 import ProviderVerificationPanel from "./components/ProviderVerificationPanel";
 import AdminVerificationTab from "./components/AdminVerificationTab";
+import ShareHeartButton from "./components/ShareHeartButton";
+import ShareOptionsModal from "./components/ShareOptionsModal";
+import SharedStayView from "./components/SharedStayView";
+import {
+  buildStayShareMessage,
+  buildStayShareUrl,
+  sanitizeStayIdParam,
+} from "./utils/shareStay";
 import confetti from "canvas-confetti";
 import {
   addDoc,
@@ -115,10 +128,22 @@ function App() {
       return "light";
     }
   });
+  const [sharedStayId, setSharedStayId] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return sanitizeStayIdParam(params.get("stay"));
+    } catch {
+      return "";
+    }
+  });
+  const [shareModalStay, setShareModalStay] = useState(null);
   const [showWelcomeIntro, setShowWelcomeIntro] = useState(() => {
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get("mode") === "verifyEmail" && params.get("oobCode")) {
+        return false;
+      }
+      if (sanitizeStayIdParam(params.get("stay"))) {
         return false;
       }
     } catch {
@@ -164,6 +189,9 @@ function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [accountRole, setAccountRole] = useState("student");
   const [signupRole, setSignupRole] = useState("student");
+  const [providerVerificationForm, setProviderVerificationForm] = useState({
+    ...EMPTY_MANUAL_VERIFICATION,
+  });
   const [showProviderDashboard, setShowProviderDashboard] = useState(false);
   const [providerListings, setProviderListings] = useState([]);
   const [providerMessage, setProviderMessage] = useState("");
@@ -245,6 +273,70 @@ function App() {
     }, 1000);
     return () => window.clearTimeout(timer);
   }, [verificationCooldown]);
+
+  function clearStayUrlParam() {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("stay")) {
+        url.searchParams.delete("stay");
+        const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+        window.history.replaceState({}, document.title, nextUrl);
+      }
+    } catch {
+      // Ignore history update failures
+    }
+  }
+
+  function closeStayDetails() {
+    closeWithAnimation("stay", () => {
+      setSelectedStay(null);
+      if (sharedStayId) {
+        setSharedStayId("");
+        clearStayUrlParam();
+      }
+    });
+  }
+
+  // Handle unavailable shared stay links for logged-in verified users without synchronous setState
+  useEffect(() => {
+    if (!sharedStayId || !currentUser || !isEmailVerified || loading || stays.length === 0) {
+      return undefined;
+    }
+    const exists = stays.some((item) => item.id === sharedStayId);
+    if (exists) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      setSharedStayId("");
+      clearStayUrlParam();
+      showToast("This shared accommodation link is unavailable or no longer listed.");
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [sharedStayId, currentUser, isEmailVerified, loading, stays]);
+
+  async function handleShareReady(stay) {
+    if (!stay) return;
+    const shareUrl = buildStayShareUrl(stay.id);
+    const shareText = buildStayShareMessage(stay, shareUrl);
+    const title = `${stay.name || stay.title || "Accommodation"} · StayHunt`;
+
+    // Prefer native Web Share API where supported and allowed
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title, text: shareText, url: shareUrl });
+        showToast("Shared!");
+        return;
+      } catch (err) {
+        if (err?.name === "AbortError") {
+          // User closed the native share sheet intentionally
+          return;
+        }
+        // Gesture expired after animation or unsupported in iframe — fall through to modal
+      }
+    }
+
+    setShareModalStay(stay);
+  }
 
   // Handle Firebase email verification links (?mode=verifyEmail&oobCode=...) gracefully
   useEffect(() => {
@@ -570,6 +662,14 @@ function App() {
       return;
     }
 
+    if (authMode === "signup" && requestedRole === "provider") {
+      const verificationError = validateManualVerificationForm(providerVerificationForm);
+      if (verificationError) {
+        setAuthError(verificationError);
+        return;
+      }
+    }
+
     setAuthLoading(true);
     try {
       if (authMode === "signup") {
@@ -585,9 +685,36 @@ function App() {
           privacyAccepted: true,
           privacyAcceptedAt: serverTimestamp(),
           privacyVersion: LEGAL_VERSIONS.privacy,
-          ...(role === "provider" ? { verificationStatus: "Not Submitted" } : {}),
+          ...(role === "provider" ? { verificationStatus: "Pending" } : {}),
           createdAt: serverTimestamp(),
         });
+
+        if (role === "provider") {
+          const cleanedVerification = sanitizeManualVerificationPayload(
+            providerVerificationForm
+          );
+          try {
+            await setDoc(doc(db, "providerVerifications", credential.user.uid), {
+              providerUid: credential.user.uid,
+              providerEmail: email,
+              verificationMethod: "manual",
+              ...cleanedVerification,
+              consentGiven: true,
+              consentAt: serverTimestamp(),
+              consentVersion: LEGAL_VERSIONS.privacy,
+              status: "Pending",
+              reviewNote: "",
+              submittedAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          } catch (pvErr) {
+            console.warn(
+              "Manual verification record could not be saved during signup; provider can resubmit in dashboard:",
+              pvErr
+            );
+          }
+          setProviderVerificationForm({ ...EMPTY_MANUAL_VERIFICATION });
+        }
 
         try {
           await sendEmailVerification(credential.user);
@@ -730,6 +857,7 @@ function App() {
       setVerificationStatusMsg("");
       setVerificationSuccessMsg("");
       setVerificationCooldown(0);
+      setProviderVerificationForm({ ...EMPTY_MANUAL_VERIFICATION });
       setProviderVerifications([]);
       setListingPrivateById({});
       window.scrollTo({ top: 0, behavior: "auto" });
@@ -1514,7 +1642,31 @@ function App() {
         }
       `}</style>
       <ThemeToggle theme={theme} onToggle={toggleTheme} />
-      {showWelcomeIntro ? (
+      {sharedStayId && (!currentUser || !isEmailVerified) ? (
+        <>
+          <InteractiveBackdrop theme={theme} />
+          <SharedStayView
+            stayId={sharedStayId}
+            onExplore={() => {
+              setSharedStayId("");
+              clearStayUrlParam();
+              setShowWelcomeIntro(true);
+              window.scrollTo({ top: 0, behavior: "auto" });
+            }}
+            onLogin={(promptMessage) => {
+              setSharedStayId("");
+              clearStayUrlParam();
+              setShowWelcomeIntro(false);
+              setAuthMode("login");
+              setAuthError("");
+              setAuthMessage(promptMessage || "");
+              window.scrollTo({ top: 0, behavior: "auto" });
+            }}
+            onShareReady={handleShareReady}
+            onOpenLegal={setLegalModalType}
+          />
+        </>
+      ) : showWelcomeIntro ? (
         <WelcomeIntro
           theme={theme}
           onExplore={handleExploreStayHunt}
@@ -1546,6 +1698,8 @@ function App() {
             setAuthMode={setAuthMode}
             signupRole={signupRole}
             setSignupRole={setSignupRole}
+            providerVerificationForm={providerVerificationForm}
+            setProviderVerificationForm={setProviderVerificationForm}
             authError={authError}
             setAuthError={setAuthError}
             authMessage={authMessage}
@@ -1761,7 +1915,7 @@ function App() {
                   <div className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]"><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">Pending visit requests</p><p className="mt-2 text-3xl font-extrabold text-[#9e531a] dark:text-[#e6c88a]">{visitRequests.filter((item) => item.status === "Pending").length}</p></div>
                   <div className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]"><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">Pending verifications</p><p className="mt-2 text-3xl font-extrabold text-[#9e531a] dark:text-[#e6c88a]">{providerVerifications.filter((item) => item.status === "Pending").length}</p></div>
                 </div>
-                <div className="mt-6 rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]"><h3 className="font-bold">Quick note</h3><p className="mt-2 text-sm leading-6 text-[#5a3e2e] dark:text-[#decbb8]">Use Manage Listings to add or update accommodation details, Provider Verification to privately review uploaded identity and property documents, and Visit Requests to manage student visits.</p></div>
+                <div className="mt-6 rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]"><h3 className="font-bold">Quick note</h3><p className="mt-2 text-sm leading-6 text-[#5a3e2e] dark:text-[#decbb8]">Use Manage Listings to add or update accommodation details, Provider Verification to manually contact and verify provider applications, and Visit Requests to manage student visits.</p></div>
               </div>
             )}
 
@@ -2373,7 +2527,7 @@ function App() {
                       )}
 
                       <div className="mt-auto pt-4">
-                        <div className="flex items-end justify-between border-t border-[#efe4d6] pt-4 dark:border-[#422c21]">
+                        <div className="flex items-end justify-between gap-2 border-t border-[#efe4d6] pt-4 dark:border-[#422c21]">
                           <div>
                             <p className="text-xs text-[#6b5041] dark:text-[#b49c88]">Monthly rent</p>
                             <p className="text-2xl font-extrabold text-[#7f3f10] dark:text-[#e6c88a]">
@@ -2381,6 +2535,11 @@ function App() {
                               <span className="text-sm font-medium text-[#6b5041] dark:text-[#b49c88]">/month</span>
                             </p>
                           </div>
+                          <ShareHeartButton
+                            stay={stay}
+                            onShareReady={handleShareReady}
+                            variant="card"
+                          />
                         </div>
 
                         <button
@@ -2402,28 +2561,41 @@ function App() {
         
         </section>
 
-        {selectedStay && (() => {
-          const { furnitureItems, facilityItems } = splitFurnishingAndFacilities(selectedStay);
-          const photos = (Array.isArray(selectedStay.images) ? selectedStay.images : []).filter(Boolean);
-          const allPhotos = photos.length ? photos : [selectedStay.image || selectedStay.imageUrl].filter(Boolean);
+        {(() => {
+          const matchedSharedStay =
+            sharedStayId && currentUser && isEmailVerified && !loading
+              ? stays.find((item) => item.id === sharedStayId) || null
+              : null;
+          const activeStay = selectedStay || matchedSharedStay;
+          if (!activeStay) return null;
+          const { furnitureItems, facilityItems } = splitFurnishingAndFacilities(activeStay);
+          const photos = (Array.isArray(activeStay.images) ? activeStay.images : []).filter(Boolean);
+          const allPhotos = photos.length ? photos : [activeStay.image || activeStay.imageUrl].filter(Boolean);
           return (
-            <div className={`modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#1c120e]/65 p-3 sm:p-4 dark:bg-[#0d0806]/78 ${closingModal === "stay" ? "is-closing" : ""}`} onClick={() => closeWithAnimation("stay", () => setSelectedStay(null))}>
+            <div className={`modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#1c120e]/65 p-3 sm:p-4 dark:bg-[#0d0806]/78 ${closingModal === "stay" ? "is-closing" : ""}`} onClick={closeStayDetails}>
               <section role="dialog" aria-modal="true" aria-label="Stay details" className={`modal-panel max-h-[90svh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-[#e8dac8] bg-[#fffdf9] p-5 shadow-2xl transition-colors sm:p-7 dark:border-[#4a3327] dark:bg-[#2a1c15] dark:text-[#faf3e8] ${closingModal === "stay" ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}>
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <p className="text-sm font-bold uppercase tracking-wide text-[#9e531a] dark:text-[#e6c88a]">Stay details</p>
-                    <h2 className="mt-1 wrap-break-word text-2xl font-extrabold text-[#221610] dark:text-[#faf3e8]">{selectedStay.name || selectedStay.title || "Stay details"}</h2>
+                    <h2 className="mt-1 wrap-break-word text-2xl font-extrabold text-[#221610] dark:text-[#faf3e8]">{activeStay.name || activeStay.title || "Stay details"}</h2>
                   </div>
-                  <button type="button" onClick={() => closeWithAnimation("stay", () => setSelectedStay(null))} aria-label="Close details" className="shrink-0 rounded-full p-2 text-[#4a3124] hover:bg-[#f6ebdd] dark:text-[#decbb8] dark:hover:bg-[#3b271e]"><X size={20} /></button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <ShareHeartButton
+                      stay={activeStay}
+                      onShareReady={handleShareReady}
+                      variant="detail"
+                    />
+                    <button type="button" onClick={closeStayDetails} aria-label="Close details" className="shrink-0 rounded-full p-2 text-[#4a3124] hover:bg-[#f6ebdd] dark:text-[#decbb8] dark:hover:bg-[#3b271e]"><X size={20} /></button>
+                  </div>
                 </div>
 
                 {allPhotos.length > 0 && (
                   <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {allPhotos.map((photo, index) => (
                       <img
-                        key={`${selectedStay.id}-photo-${index}`}
+                        key={`${activeStay.id}-photo-${index}`}
                         src={photo}
-                        alt={`${selectedStay.name || "Accommodation"} photograph ${index + 1}`}
+                        alt={`${activeStay.name || "Accommodation"} photograph ${index + 1}`}
                         className={`w-full rounded-2xl object-cover ${index === 0 && allPhotos.length % 2 === 1 ? "h-48 sm:col-span-2 sm:h-56" : "h-44"}`}
                         loading="lazy"
                       />
@@ -2432,18 +2604,18 @@ function App() {
                 )}
 
                 <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-[#e8dac8] bg-[#faf3e9] p-4 text-sm transition-colors dark:border-[#4e362a] dark:bg-[#35231b]">
-                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Type</span><br /><strong>{selectedStay.type || selectedStay.roomType || "Not specified"}</strong></p>
-                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Location</span><br /><strong>{selectedStay.location || "Palampur"}</strong></p>
-                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Institution</span><br /><strong>{selectedStay.institution || "Not specified"}</strong></p>
-                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Monthly rent</span><br /><strong className="text-[#7f3f10] dark:text-[#e6c88a]">₹{Number(selectedStay.rent ?? selectedStay.price ?? 0).toLocaleString("en-IN")}</strong></p>
-                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Bathroom</span><br /><strong>{selectedStay.bathroom || "Attached"}</strong></p>
-                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Meals</span><br /><strong>{selectedStay.meals === true ? "Available" : selectedStay.meals === false ? "Not included" : selectedStay.meals || "Not specified"}</strong></p>
-                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Beds in room</span><br /><strong>{selectedStay.beds || "Not specified"}</strong></p>
-                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Furnishing</span><br /><strong>{selectedStay.furnished || "Not specified"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Type</span><br /><strong>{activeStay.type || activeStay.roomType || "Not specified"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Location</span><br /><strong>{activeStay.location || "Palampur"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Institution</span><br /><strong>{activeStay.institution || "Not specified"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Monthly rent</span><br /><strong className="text-[#7f3f10] dark:text-[#e6c88a]">₹{Number(activeStay.rent ?? activeStay.price ?? 0).toLocaleString("en-IN")}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Bathroom</span><br /><strong>{activeStay.bathroom || "Attached"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Meals</span><br /><strong>{activeStay.meals === true ? "Available" : activeStay.meals === false ? "Not included" : activeStay.meals || "Not specified"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Beds in room</span><br /><strong>{activeStay.beds || "Not specified"}</strong></p>
+                  <p className="min-w-0 break-words"><span className="text-[#6b5041] dark:text-[#b49c88]">Furnishing</span><br /><strong>{activeStay.furnished || "Not specified"}</strong></p>
                 </div>
 
-                {selectedStay.description && (
-                  <p className="mt-4 text-sm leading-6 text-[#5a3e2e] sm:text-base dark:text-[#decbb8]">{selectedStay.description}</p>
+                {activeStay.description && (
+                  <p className="mt-4 text-sm leading-6 text-[#5a3e2e] sm:text-base dark:text-[#decbb8]">{activeStay.description}</p>
                 )}
 
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -2484,7 +2656,16 @@ function App() {
 
                 <button
                   type="button"
-                  onClick={() => { setBookingMessage(""); setBookingError(""); setBookingStay(selectedStay); setSelectedStay(null); }}
+                  onClick={() => {
+                    setBookingMessage("");
+                    setBookingError("");
+                    setBookingStay(activeStay);
+                    setSelectedStay(null);
+                    if (sharedStayId) {
+                      setSharedStayId("");
+                      clearStayUrlParam();
+                    }
+                  }}
                   className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#9e531a] to-[#b86b43] px-4 py-3 font-semibold text-[#faf5ed] transition hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.985] dark:from-[#b86b43] dark:to-[#9e531a]"
                 >
                   <CalendarDays size={18} /> Book a visit
@@ -2669,9 +2850,16 @@ function App() {
       <div className="fixed bottom-5 right-4 z-40 flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
         {showBackToTop && <button type="button" onClick={scrollToTop} aria-label="Back to top" title="Back to top" className="floating-action inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#e8dac8] bg-[#fffdf9] text-[#7f3f10] transition hover:-translate-y-1 hover:bg-[#f4e7d6] dark:border-[#573d2f] dark:bg-[#2a1c15] dark:text-[#e6c88a] dark:hover:bg-[#38251c]"><ArrowUp size={19} /></button>}
       </div>
-      {toastMessage && <div role="status" className="fixed bottom-5 left-1/2 z-100 -translate-x-1/2 rounded-full bg-[#221610] px-5 py-3 text-sm font-semibold text-[#faf5ed] shadow-xl dark:border dark:border-[#593e30] dark:bg-[#35231b] dark:text-[#faf3e8]">{toastMessage}</div>}
         </>
       )}
+      {shareModalStay && (
+        <ShareOptionsModal
+          stay={shareModalStay}
+          onClose={() => setShareModalStay(null)}
+          onCopied={(msg) => showToast(msg)}
+        />
+      )}
+      {toastMessage && <div role="status" className="fixed bottom-5 left-1/2 z-[140] -translate-x-1/2 rounded-full bg-[#221610] px-5 py-3 text-sm font-semibold text-[#faf5ed] shadow-xl dark:border dark:border-[#593e30] dark:bg-[#35231b] dark:text-[#faf3e8]">{toastMessage}</div>}
       {legalModalType && (
         <LegalModal
           policyType={legalModalType}

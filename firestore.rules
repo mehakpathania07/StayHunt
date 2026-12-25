@@ -26,10 +26,14 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == "admin";
     }
 
-    function isVerifiedProvider() {
-      return isEmailVerified()
+    function isProviderRole() {
+      return isSignedIn()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "provider";
+    }
+
+    function isVerifiedProvider() {
+      return isEmailVerified() && isProviderRole();
     }
 
     function isAllowedUserRole(role) {
@@ -44,16 +48,17 @@ service cloud.firestore {
       return status in ["Not Submitted", "Pending", "Approved", "Rejected"];
     }
 
-    function validDocEntry(entry) {
-      return entry is map
-        && entry.keys().hasAll(["category", "fileName", "contentType", "size", "storagePath", "uploadedAt"])
-        && entry.keys().hasOnly(["category", "fileName", "contentType", "size", "storagePath", "uploadedAt"])
-        && entry.category in ["identityProof", "ownershipProof", "supportingDoc"]
-        && entry.fileName is string && entry.fileName.size() > 0 && entry.fileName.size() <= 120
-        && entry.contentType in ["image/jpeg", "image/png", "application/pdf"]
-        && entry.size is int && entry.size > 0 && entry.size <= 10485760
-        && entry.storagePath is string
-        && entry.storagePath.matches("^providerVerification/" + request.auth.uid + "/(identityProof|ownershipProof|supportingDoc)/[A-Za-z0-9._-]+$");
+    function validManualVerificationFields(data) {
+      return data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.mobileNumber is string && data.mobileNumber.size() >= 10 && data.mobileNumber.size() <= 20
+        && data.providerEmail is string && data.providerEmail.size() <= 254
+        && data.propertyName is string && data.propertyName.size() >= 2 && data.propertyName.size() <= 160
+        && data.propertyAddress is string && data.propertyAddress.size() >= 8 && data.propertyAddress.size() <= 500
+        && data.propertyType in ["PG", "Room", "Flat", "Hostel"]
+        && data.ownershipStatus in ["Owner", "Authorized Manager", "Tenant"]
+        && data.idProofType in ["Aadhaar", "PAN", "Other"]
+        && (!("idProofNumber" in data) || (data.idProofNumber is string && data.idProofNumber.size() <= 40))
+        && (!("additionalDetails" in data) || (data.additionalDetails is string && data.additionalDetails.size() <= 1000));
     }
 
     // ---- Admins collection (read own record or by admin; manage via Firebase Console only) ----
@@ -69,7 +74,7 @@ service cloud.firestore {
       allow list: if isAdmin();
 
       // Signup creates the user's own profile with mandatory policy acceptance.
-      // Note: email is not yet verified at the exact moment of signup.
+      // Providers automatically start in Pending status (never Approved/Rejected).
       allow create: if isOwner(userId)
         && request.resource.data.email is string
         && isAllowedUserRole(request.resource.data.role)
@@ -78,7 +83,8 @@ service cloud.firestore {
         && request.resource.data.termsVersion is string
         && request.resource.data.privacyVersion is string
         && (!("verificationStatus" in request.resource.data)
-            || request.resource.data.verificationStatus == "Not Submitted")
+            || (request.resource.data.role == "provider"
+                && isAllowedProviderStatus(request.resource.data.verificationStatus)))
         && request.resource.data.keys().hasOnly([
           "email",
           "role",
@@ -110,50 +116,69 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // ---- Provider Verification Metadata (NO public URLs stored) ----
+    // ---- Manual Provider Verification Applications (NO document uploads / NO public access) ----
     match /providerVerifications/{providerUid} {
       allow get: if (isVerifiedProvider() && request.auth.uid == providerUid) || isAdmin();
       allow list: if isAdmin();
 
-      allow create: if isVerifiedProvider()
-        && request.auth.uid == providerUid
+      // Providers submit their initial manual verification application as Pending during signup
+      // or from the Provider Dashboard after email verification. Never allows self-approval.
+      allow create: if isProviderRole()
+        && isOwner(providerUid)
         && request.resource.data.providerUid == request.auth.uid
+        && request.resource.data.verificationMethod == "manual"
         && request.resource.data.consentGiven == true
         && request.resource.data.consentVersion is string
-        && isAllowedProviderStatus(request.resource.data.status)
+        && request.resource.data.consentVersion.size() <= 20
+        && request.resource.data.status == "Pending"
         && (!("reviewNote" in request.resource.data) || request.resource.data.reviewNote == "")
+        && validManualVerificationFields(request.resource.data)
         && request.resource.data.keys().hasOnly([
           "providerUid",
           "providerEmail",
+          "verificationMethod",
+          "fullName",
+          "mobileNumber",
+          "propertyName",
+          "propertyAddress",
+          "propertyType",
+          "ownershipStatus",
+          "idProofType",
+          "idProofNumber",
+          "additionalDetails",
           "consentGiven",
           "consentAt",
           "consentVersion",
-          "documents",
           "status",
           "reviewNote",
           "submittedAt",
           "updatedAt"
-        ])
-        && (!("documents" in request.resource.data)
-            || (request.resource.data.documents is map
-                && request.resource.data.documents.keys().hasOnly(["identityProof", "ownershipProof", "supportingDoc"])
-                && (!("identityProof" in request.resource.data.documents) || validDocEntry(request.resource.data.documents.identityProof))
-                && (!("ownershipProof" in request.resource.data.documents) || validDocEntry(request.resource.data.documents.ownershipProof))
-                && (!("supportingDoc" in request.resource.data.documents) || validDocEntry(request.resource.data.documents.supportingDoc))));
+        ]);
 
       allow update: if (
         isVerifiedProvider()
         && request.auth.uid == providerUid
         && request.resource.data.providerUid == request.auth.uid
+        && request.resource.data.verificationMethod == "manual"
         && request.resource.data.consentGiven == true
-        && isAllowedProviderStatus(request.resource.data.status)
+        && request.resource.data.status == "Pending"
+        && validManualVerificationFields(request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           "providerUid",
           "providerEmail",
+          "verificationMethod",
+          "fullName",
+          "mobileNumber",
+          "propertyName",
+          "propertyAddress",
+          "propertyType",
+          "ownershipStatus",
+          "idProofType",
+          "idProofNumber",
+          "additionalDetails",
           "consentGiven",
           "consentAt",
           "consentVersion",
-          "documents",
           "status",
           "reviewNote",
           "submittedAt",
@@ -161,12 +186,6 @@ service cloud.firestore {
         ])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["reviewNote"])
             || request.resource.data.reviewNote == "")
-        && (!("documents" in request.resource.data)
-            || (request.resource.data.documents is map
-                && request.resource.data.documents.keys().hasOnly(["identityProof", "ownershipProof", "supportingDoc"])
-                && (!("identityProof" in request.resource.data.documents) || validDocEntry(request.resource.data.documents.identityProof))
-                && (!("ownershipProof" in request.resource.data.documents) || validDocEntry(request.resource.data.documents.ownershipProof))
-                && (!("supportingDoc" in request.resource.data.documents) || validDocEntry(request.resource.data.documents.supportingDoc))))
       ) || (
         isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
@@ -183,13 +202,13 @@ service cloud.firestore {
     // ---- Listings collection ----
     // - Admins can read ALL listings (including Pending, Rejected, and legacy listings missing status).
     // - Providers can read and manage their OWN listings via where("ownerUid", "==", uid).
-    // - Verified students/users can read ONLY Approved listings (and get legacy listings without status).
-    //   Direct unfiltered list queries from non-admins are DENIED so Pending/Rejected listings stay private.
+    // - Direct shared links allow public single-document `get` ONLY when status == "Approved".
+    //   `list` remains restricted to verified users/admins; Pending/Rejected/legacy stay private.
     match /listings/{listingId} {
-      allow get: if isAdmin()
+      allow get: if resource.data.status == "Approved"
+        || isAdmin()
         || (isEmailVerified() && (
-          resource.data.status == "Approved"
-          || !("status" in resource.data)
+          !("status" in resource.data)
           || resource.data.ownerUid == request.auth.uid
         ));
 

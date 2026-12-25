@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { ArrowLeft, Mail, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import { CONTACT_EMAIL } from "../data/legalPolicies";
+import ManualVerificationFields from "./ManualVerificationFields";
 
 export default function AuthScreen({
   onBackToWelcome,
@@ -7,6 +9,8 @@ export default function AuthScreen({
   setAuthMode,
   signupRole,
   setSignupRole,
+  providerVerificationForm,
+  setProviderVerificationForm,
   authError,
   setAuthError,
   authMessage,
@@ -21,7 +25,9 @@ export default function AuthScreen({
   setAcceptedPrivacy,
   onOpenLegal,
 }) {
+  const [emailInput, setEmailInput] = useState("");
   const isSignup = authMode === "signup";
+  const isProviderSignup = isSignup && signupRole === "provider";
   const legalAccepted = acceptedTerms && acceptedPrivacy;
   const submitDisabled = authLoading || (isSignup && !legalAccepted);
 
@@ -56,30 +62,52 @@ export default function AuthScreen({
       </header>
 
       {/* Main Standalone Login / Signup Layout */}
-      <main className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
-        <div className="grid w-full items-center gap-8 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
+      <main
+        className={`relative z-10 mx-auto flex w-full flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-12 ${
+          isProviderSignup ? "max-w-6xl" : "max-w-5xl"
+        }`}
+      >
+        <div
+          className={`grid w-full items-start gap-8 lg:gap-12 ${
+            isProviderSignup ? "lg:grid-cols-[0.78fr_1.22fr]" : "lg:grid-cols-[1fr_1.05fr] lg:items-center"
+          }`}
+        >
           {/* Left Side Context */}
-          <div className="text-center lg:text-left">
+          <div className={`text-center lg:text-left ${isProviderSignup ? "lg:sticky lg:top-24" : ""}`}>
             <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#9e531a] sm:text-sm dark:text-[#e6c88a]">
               <MapPin size={14} /> Palampur Student Stays
             </p>
             <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-[#221610] sm:text-4xl dark:text-[#faf3e8]">
-              Sign in to explore stays that feel like{" "}
-              <span className="text-[#9e531a] dark:text-[#e6c88a]">home.</span>
+              {isProviderSignup ? (
+                <>
+                  List your property with{" "}
+                  <span className="text-[#9e531a] dark:text-[#e6c88a]">manual verification.</span>
+                </>
+              ) : (
+                <>
+                  Sign in to explore stays that feel like{" "}
+                  <span className="text-[#9e531a] dark:text-[#e6c88a]">home.</span>
+                </>
+              )}
             </h1>
             <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-[#5a3e2e] sm:text-base sm:leading-7 lg:mx-0 dark:text-[#decbb8]">
-              Log in or create your student or accommodation provider account to
-              browse rooms and PGs, save your wishlist, and book property visits.
+              {isProviderSignup
+                ? "No document uploads required. Share your basic contact and property details, verify your email, and our team will manually reach out to verify your listing."
+                : "Log in or create your student or accommodation provider account to browse rooms and PGs, save your wishlist, and book property visits."}
             </p>
 
             <div className="mt-6 hidden space-y-3 text-sm text-[#5a3e2e] lg:block dark:text-[#decbb8]">
               <p className="flex items-center gap-2.5">
                 <ShieldCheck size={17} className="shrink-0 text-[#9e531a] dark:text-[#e6c88a]" />
-                Compare rent, furnishing, and facilities near Palampur colleges
+                {isProviderSignup
+                  ? "New provider applications start as Pending Verification"
+                  : "Compare rent, furnishing, and facilities near Palampur colleges"}
               </p>
               <p className="flex items-center gap-2.5">
                 <Sparkles size={17} className="shrink-0 text-[#b86b43] dark:text-[#e6c88a]" />
-                Save favourites to your personal wishlist &amp; track visit requests
+                {isProviderSignup
+                  ? "Verified badge is granted only after manual admin confirmation"
+                  : "Save favourites to your personal wishlist & track visit requests"}
               </p>
             </div>
           </div>
@@ -87,19 +115,27 @@ export default function AuthScreen({
           {/* Right Side Auth Card */}
           <section
             aria-label="Login or sign up"
-            className="mx-auto w-full max-w-md rounded-3xl border border-[#e8dac8] bg-[#fffdf9]/95 p-6 shadow-[0_24px_70px_rgba(34,22,16,0.12)] backdrop-blur-md transition-colors sm:p-8 dark:border-[#4a3327] dark:bg-[#2a1c15]/95 dark:text-[#faf3e8] dark:shadow-[0_24px_70px_rgba(14,8,5,0.55)]"
+            className={`mx-auto w-full rounded-3xl border border-[#e8dac8] bg-[#fffdf9]/95 p-6 shadow-[0_24px_70px_rgba(34,22,16,0.12)] backdrop-blur-md transition-colors sm:p-8 dark:border-[#4a3327] dark:bg-[#2a1c15]/95 dark:text-[#faf3e8] dark:shadow-[0_24px_70px_rgba(14,8,5,0.55)] ${
+              isProviderSignup ? "max-w-2xl" : "max-w-md"
+            }`}
           >
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-[#9e531a] dark:text-[#e6c88a]">
                 StayHunt Account
               </p>
               <h2 className="mt-1 text-2xl font-extrabold text-[#221610] dark:text-[#faf3e8]">
-                {isSignup ? "Create your account" : "Welcome back"}
+                {isProviderSignup
+                  ? "Provider Registration"
+                  : isSignup
+                    ? "Create your account"
+                    : "Welcome back"}
               </h2>
               <p className="mt-1.5 text-sm text-[#6e5242] dark:text-[#b89f8b]">
-                {isSignup
-                  ? "Sign up as a student or accommodation provider. Email verification is required."
-                  : "Log in to continue to Explore Stays."}
+                {isProviderSignup
+                  ? "Complete your account and manual verification details below. Email verification is required."
+                  : isSignup
+                    ? "Sign up as a student or accommodation provider. Email verification is required."
+                    : "Log in to continue to Explore Stays."}
               </p>
             </div>
 
@@ -152,6 +188,8 @@ export default function AuthScreen({
                   name="email"
                   type="email"
                   autoComplete="email"
+                  value={emailInput}
+                  onChange={(event) => setEmailInput(event.target.value)}
                   placeholder="you@example.com"
                   className="mt-1.5 w-full rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3.5 py-3 font-normal text-[#221610] outline-none transition-colors focus:border-[#9e531a] dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8] dark:focus:border-[#e6c88a]"
                 />
@@ -184,6 +222,27 @@ export default function AuthScreen({
                   className="mt-1.5 w-full rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3.5 py-3 font-normal text-[#221610] outline-none transition-colors focus:border-[#9e531a] dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8] dark:focus:border-[#e6c88a]"
                 />
               </label>
+
+              {isProviderSignup && (
+                <div className="rounded-2xl border border-[#e6d5bf] bg-[#fcf8f2] p-4 dark:border-[#4e372b] dark:bg-[#221712]">
+                  <div className="mb-3.5">
+                    <p className="text-xs font-bold uppercase tracking-widest text-[#9e531a] dark:text-[#e6c88a]">
+                      Manual Provider Verification
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#6e5242] dark:text-[#b89f8b]">
+                      Provide your contact and property details for manual review.
+                    </p>
+                  </div>
+                  <ManualVerificationFields
+                    values={providerVerificationForm}
+                    onChange={setProviderVerificationForm}
+                    emailValue={emailInput}
+                    disabled={authLoading}
+                    idPrefix="signup-pv"
+                    showHeader={true}
+                  />
+                </div>
+              )}
 
               {isSignup && (
                 <div className="space-y-2.5 rounded-2xl border border-[#e8dac8] bg-[#faf4ea] p-3.5 text-xs leading-5 text-[#4a3124] sm:text-[13px] dark:border-[#4e372b] dark:bg-[#211611] dark:text-[#e2d1be]">

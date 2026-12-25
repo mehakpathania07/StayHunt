@@ -1,2 +1,144 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* Elegant liquid-fill heart Share animation (distinct from Wishlist heart-pop) */
+@keyframes shareLiquidRise {
+  0% {
+    transform: translate3d(0, 26px, 0);
+  }
+  100% {
+    transform: translate3d(0, -1px, 0);
+  }
+}
+
+@keyframes shareWaveDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-24px, 0, 0);
+  }
+}
+
+@keyframes shareHeartGlow {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  45% {
+    opacity: 0.72;
+    transform: scale(1.18);
+  }
+  80% {
+    opacity: 0.9;
+    transform: scale(1.28);
+  }
+  100% {
+    opacity: 0.55;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes shareHeartBreath {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(0.94);
+  }
+  72% {
+    transform: scale(1.09);
+  }
+  100% {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes shareSparkleFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.35) rotate(0deg);
+  }
+  30% {
+    opacity: 1;
+    transform: translate3d(var(--sp-x, 0px), var(--sp-y-mid, -8px), 0) scale(1.05) rotate(22deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sp-x-end, 0px), var(--sp-y-end, -22px), 0) scale(0.4) rotate(55deg);
+  }
+}
+
+.share-heart-liquid {
+  transform: translate3d(0, 26px, 0);
+  will-change: transform;
+}
+
+.share-heart-btn.is-filling .share-heart-liquid {
+  animation: shareLiquidRise 880ms cubic-bezier(0.22, 0.72, 0.24, 1) forwards;
+}
+
+.share-heart-btn.is-filled .share-heart-liquid {
+  transform: translate3d(0, -1px, 0);
+}
+
+.share-heart-btn.is-filling .share-heart-wave {
+  animation: shareWaveDrift 720ms ease-in-out infinite;
+}
+
+.share-heart-btn.is-filling .share-heart-svg,
+.share-heart-btn.is-filled .share-heart-svg {
+  animation: shareHeartBreath 900ms cubic-bezier(0.25, 0.9, 0.35, 1) forwards;
+}
+
+.share-heart-glow {
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(247, 168, 184, 0.52) 0%,
+    rgba(246, 184, 158, 0.34) 42%,
+    rgba(244, 210, 139, 0.16) 68%,
+    rgba(244, 210, 139, 0) 100%
+  );
+}
+
+.share-heart-btn.is-filling .share-heart-glow,
+.share-heart-btn.is-filled .share-heart-glow {
+  animation: shareHeartGlow 900ms ease-out forwards;
+}
+
+.share-sparkle {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: center;
+}
+
+.share-heart-btn.is-filling .share-sparkle,
+.share-heart-btn.is-filled .share-sparkle {
+  animation: shareSparkleFloat 920ms cubic-bezier(0.22, 0.65, 0.28, 1) forwards;
+  animation-delay: var(--sp-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-heart-btn.is-filling .share-heart-liquid,
+  .share-heart-btn.is-filling .share-heart-wave,
+  .share-heart-btn.is-filling .share-heart-svg,
+  .share-heart-btn.is-filled .share-heart-svg,
+  .share-heart-btn.is-filling .share-heart-glow,
+  .share-heart-btn.is-filled .share-heart-glow,
+  .share-heart-btn.is-filling .share-sparkle,
+  .share-heart-btn.is-filled .share-sparkle {
+    animation: none !important;
+  }
+
+  .share-heart-btn.is-filling .share-heart-liquid,
+  .share-heart-btn.is-filled .share-heart-liquid {
+    transform: translate3d(0, -1px, 0);
+  }
+
+  .share-sparkle {
+    display: none !important;
+  }
+}

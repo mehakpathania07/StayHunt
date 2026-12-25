@@ -80,11 +80,11 @@ export const TERMS_SECTIONS = [
   },
   {
     id: "provider-verification",
-    title: "8. Provider Verification and Document Review",
+    title: "8. Manual Provider Verification",
     paragraphs: [
-      "Providers may submit supporting documents (such as government-issued identity proof and property ownership or rental authorization records) for manual administrative review. Consent is requested before collecting and storing verification documents.",
-      "Uploading documents does NOT automatically verify a provider or approve a listing. Verification statuses are manually assigned by authorized StayHunt administrators as Pending, Approved, or Rejected.",
-      "Verification review reflects a basic administrative check of submitted materials at the time of review and is not a government endorsement, background check, or absolute guarantee regarding a property or individual. Users must still exercise personal caution and verify details independently.",
+      "StayHunt uses a manual provider verification process. During registration, providers submit contact details, property information, ownership status, ID proof type (and optionally a masked/partial ID proof number), and optional additional verification details.",
+      "StayHunt does NOT require uploading identity document images. Submitting an application automatically assigns Pending Verification status and does NOT automatically verify a provider or approve a listing.",
+      "Only after an authorized StayHunt administrator manually contacts the provider and confirms the submitted information may the account be marked Approved / Verified. Rejected applications include an administrative review note explaining the reason.",
     ],
   },
   {
@@ -178,28 +178,27 @@ export const PRIVACY_SECTIONS = [
   },
   {
     id: "verification-docs",
-    title: "4. Provider Verification Documents",
+    title: "4. Manual Provider Verification Information",
     paragraphs: [
-      "If you apply for provider verification, StayHunt asks for your explicit consent before allowing document selection, camera capture, or upload. We may collect:",
+      "During accommodation provider registration or inside the Provider Dashboard, StayHunt collects manual verification information solely so an administrator can confirm the provider's identity and property authorization:",
     ],
     bullets: [
-      "Government-issued identity proof (JPG, JPEG, PNG, or PDF).",
-      "Property ownership proof or rental authorization documents (JPG, JPEG, PNG, or PDF).",
-      "Optional supporting accommodation documents relevant to your listing.",
-      "Associated metadata stored in Firestore, including file names, file types, file sizes, storage paths, consent timestamp, consent version, submission/review timestamps, verification status (Pending, Approved, or Rejected), and any administrative review note.",
+      "Full name, mobile number, and registered email address.",
+      "Property name, complete property address, property type (PG, Room, Flat, or Hostel), and ownership status (Owner, Authorized Manager, or Tenant).",
+      "Selected ID proof type (Aadhaar, PAN, or Other), an optional ID proof number (we recommend sharing only the last 4 digits or leaving it blank), and any optional additional verification notes.",
+      "Submission timestamps, consent version/timestamp, verification status (Pending, Approved, or Rejected), and administrative review notes.",
     ],
-    note: "StayHunt does NOT save public download URLs for verification documents in Firestore and does NOT display sensitive document contents on public listing pages.",
+    note: "StayHunt does NOT collect identity document images or require file uploads for provider verification, and private verification details are never displayed publicly on listing pages. Any historical records from an earlier flow remain preserved without deletion.",
   },
   {
     id: "firebase-storage",
     title: "5. How Information Is Stored Using Firebase",
     paragraphs: [
-      "StayHunt uses Google Firebase services to operate core account, database, and file storage features:",
+      "StayHunt uses Google Firebase services on the free tier to operate core account and database features:",
     ],
     bullets: [
       "Firebase Authentication manages user sign-up, login, email verification links, and session state.",
-      "Cloud Firestore stores user profiles (users), role markers (admins), accommodation listings (listings), wishlists (wishlists), visit requests (visitRequests), and provider verification metadata (providerVerifications).",
-      "Firebase Storage stores uploaded provider verification files under user-scoped paths (providerVerification/{userId}/...).",
+      "Cloud Firestore stores user profiles (users), role markers (admins), accommodation listings (listings), private listing metadata (listingPrivate), wishlists (wishlists), visit requests (visitRequests), and manual provider verification applications (providerVerifications).",
     ],
     note: "Data transmitted between your browser and Firebase uses HTTPS/TLS provided by Firebase. Data storage and processing occur on Google Cloud/Firebase infrastructure according to Firebase's standard terms and security controls.",
   },
@@ -213,22 +212,22 @@ export const PRIVACY_SECTIONS = [
       "Creating and securing user accounts, verifying email addresses, and enforcing role-based access (Student, Provider, Admin).",
       "Displaying approved accommodation listings to verified users.",
       "Saving personal wishlists and tracking visit request statuses.",
-      "Enabling administrators to review pending listings, manage visit requests, and manually verify provider identity/property documents.",
+      "Enabling administrators to review pending listings, manage visit requests, and manually contact and verify accommodation providers.",
       "Recording legal acceptance (Terms & Conditions and Privacy Policy versions and timestamps) and verification consent.",
     ],
-    note: "Information is processed by Firebase/Google Cloud as our infrastructure provider and may be accessed by authorized StayHunt administrators when operating or moderating the platform. StayHunt does not sell user information or publicly publish private student visit requests or provider verification documents.",
+    note: "Information is processed by Firebase/Google Cloud as our infrastructure provider and may be accessed by authorized StayHunt administrators when operating or moderating the platform. StayHunt does not sell user information or publicly publish private student visit requests or provider verification applications.",
   },
   {
     id: "document-access",
-    title: "7. Document Access Restrictions",
+    title: "7. Verification Data Access Restrictions",
     paragraphs: [
-      "Verification documents uploaded to Firebase Storage are intended to be accessible only to:",
+      "Provider verification applications stored in Cloud Firestore are restricted strictly to:",
     ],
     bullets: [
-      "The verified provider who uploaded the documents (for previewing, removing, or replacing their own files).",
-      "Authorized StayHunt administrators whose accounts are listed in the Firestore admins collection (for manual verification review).",
+      "The verified provider who submitted the application (to view status, read feedback notes, or update/resubmit their own details).",
+      "Authorized StayHunt administrators whose accounts are listed in the Firestore admins collection (for manual outreach, review, and approval/rejection).",
     ],
-    note: "In the web app, document previews are loaded through authenticated Firebase Storage SDK requests into temporary in-memory browser object URLs rather than public links. Access enforcement in production depends on deploying the provided Firestore and Firebase Storage security rules to your Firebase project.",
+    note: "Access enforcement in production depends on deploying the provided Firestore security rules (firestore.rules) to your Firebase project.",
   },
   {
     id: "security-measures",
@@ -237,13 +236,12 @@ export const PRIVACY_SECTIONS = [
       "StayHunt implements practical safeguards within the application design, including:",
     ],
     bullets: [
-      "Mandatory email verification before accessing main platform features, dashboards, wishlists, bookings, and document uploads.",
-      "Role-based access checks in the application interface backed by Firestore and Storage security rules.",
-      "File type (JPG, JPEG, PNG, PDF) and file size (maximum 10 MB per document) validation prior to upload.",
-      "Camera capture streams are used strictly in the browser to preview and snap a document image, and are stopped when the preview closes or after capture.",
+      "Mandatory email verification before accessing main platform features, dashboards, wishlists, and visit requests.",
+      "Role-based access checks in the application interface backed by Firestore security rules.",
+      "Strict field length and status validation so providers can never self-approve their own verification status.",
       "No private API keys, service account credentials, or admin secrets are embedded in frontend source code.",
     ],
-    note: "No online service can guarantee absolute security. Users should use strong, unique passwords and avoid uploading unrelated sensitive information.",
+    note: "No online service can guarantee absolute security. Users should use strong, unique passwords and avoid sharing unnecessary sensitive information.",
   },
   {
     id: "retention-deletion",
@@ -253,7 +251,7 @@ export const PRIVACY_SECTIONS = [
     ],
     bullets: [
       "Students can close or delete their own eligible visit requests directly from the My Requests modal.",
-      "Providers can remove or replace their own uploaded verification documents from Firebase Storage through the Provider Verification panel.",
+      "Providers can update or resubmit their manual verification details through the Provider Verification panel before approval.",
       "Administrators can delete listings and archived/closed visit requests from the Admin Dashboard.",
       "Because full account deletion and cascading data erasure are not yet automated inside the app, users who want their account or retained records removed may send a deletion request by email.",
     ],
@@ -266,8 +264,8 @@ export const PRIVACY_SECTIONS = [
     ],
     bullets: [
       "Access or review the account details, listings, visit requests, or verification status associated with your account.",
-      "Request correction of inaccurate profile or listing details.",
-      "Withdraw consent for storing provider verification documents and remove uploaded files (note that removing required documents may prevent provider verification approval).",
+      "Request correction of inaccurate profile, verification, or listing details.",
+      "Withdraw consent for manual provider verification processing and request removal of your verification record by email.",
       "Request deletion of your StayHunt account and associated records by emailing us from your registered email address.",
     ],
   },
@@ -280,7 +278,6 @@ export const PRIVACY_SECTIONS = [
     bullets: [
       "localStorage key \"stayhunt-theme\": stores your chosen display theme (\"light\" or \"night\") so the website remembers your preference across visits.",
       "Firebase Authentication browser storage (Managed by the Firebase SDK): maintains your signed-in authentication session.",
-      "Temporary in-memory object URLs (URL.createObjectURL): created transiently only while previewing your own or an admin-reviewed verification document, and revoked when the preview closes.",
     ],
   },
   {
