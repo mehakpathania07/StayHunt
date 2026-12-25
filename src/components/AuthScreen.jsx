@@ -1,4 +1,5 @@
-import { ArrowLeft, MapPin, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, Mail, MapPin, ShieldCheck, Sparkles } from "lucide-react";
+import { CONTACT_EMAIL } from "../data/legalPolicies";
 
 export default function AuthScreen({
   onBackToWelcome,
@@ -14,7 +15,24 @@ export default function AuthScreen({
   onSubmit,
   hasFirebase,
   firebaseError,
+  acceptedTerms,
+  setAcceptedTerms,
+  acceptedPrivacy,
+  setAcceptedPrivacy,
+  onOpenLegal,
 }) {
+  const isSignup = authMode === "signup";
+  const legalAccepted = acceptedTerms && acceptedPrivacy;
+  const submitDisabled = authLoading || (isSignup && !legalAccepted);
+
+  function switchMode(nextMode) {
+    setAuthMode(nextMode);
+    setAuthError("");
+    setAuthMessage("");
+    setAcceptedTerms(false);
+    setAcceptedPrivacy(false);
+  }
+
   return (
     <div className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-x-clip">
       {/* Separate Auth Top Bar */}
@@ -76,11 +94,11 @@ export default function AuthScreen({
                 StayHunt Account
               </p>
               <h2 className="mt-1 text-2xl font-extrabold text-[#221610] dark:text-[#faf3e8]">
-                {authMode === "signup" ? "Create your account" : "Welcome back"}
+                {isSignup ? "Create your account" : "Welcome back"}
               </h2>
               <p className="mt-1.5 text-sm text-[#6e5242] dark:text-[#b89f8b]">
-                {authMode === "signup"
-                  ? "Sign up as a student or accommodation provider."
+                {isSignup
+                  ? "Sign up as a student or accommodation provider. Email verification is required."
                   : "Log in to continue to Explore Stays."}
               </p>
             </div>
@@ -88,13 +106,9 @@ export default function AuthScreen({
             <div className="mt-5 grid grid-cols-2 rounded-xl bg-[#f4ebdf] p-1 text-sm font-semibold dark:bg-[#1e130e]">
               <button
                 type="button"
-                onClick={() => {
-                  setAuthMode("login");
-                  setAuthError("");
-                  setAuthMessage("");
-                }}
+                onClick={() => switchMode("login")}
                 className={`rounded-lg px-2 py-2 transition-colors ${
-                  authMode === "login"
+                  !isSignup
                     ? "bg-[#fffdf9] text-[#9e531a] shadow-sm dark:bg-[#3a271d] dark:text-[#f0d9a8]"
                     : "text-[#5a3e2e] dark:text-[#decbb8]"
                 }`}
@@ -103,13 +117,9 @@ export default function AuthScreen({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setAuthMode("signup");
-                  setAuthError("");
-                  setAuthMessage("");
-                }}
+                onClick={() => switchMode("signup")}
                 className={`rounded-lg px-2 py-2 transition-colors ${
-                  authMode === "signup"
+                  isSignup
                     ? "bg-[#fffdf9] text-[#9e531a] shadow-sm dark:bg-[#3a271d] dark:text-[#f0d9a8]"
                     : "text-[#5a3e2e] dark:text-[#decbb8]"
                 }`}
@@ -129,7 +139,7 @@ export default function AuthScreen({
               </p>
             )}
             {authMessage && (
-              <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200">
+              <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200">
                 {authMessage}
               </p>
             )}
@@ -147,7 +157,7 @@ export default function AuthScreen({
                 />
               </label>
 
-              {authMode === "signup" && (
+              {isSignup && (
                 <label className="block text-sm font-semibold text-[#221610] dark:text-[#faf3e8]">
                   I want to join as
                   <select
@@ -169,26 +179,122 @@ export default function AuthScreen({
                   name="password"
                   type="password"
                   minLength={6}
-                  autoComplete={authMode === "signup" ? "new-password" : "current-password"}
+                  autoComplete={isSignup ? "new-password" : "current-password"}
                   placeholder="At least 6 characters"
                   className="mt-1.5 w-full rounded-xl border border-[#e3d2bd] bg-[#fffdf9] px-3.5 py-3 font-normal text-[#221610] outline-none transition-colors focus:border-[#9e531a] dark:border-[#573d2f] dark:bg-[#1a110d] dark:text-[#faf3e8] dark:focus:border-[#e6c88a]"
                 />
               </label>
 
+              {isSignup && (
+                <div className="space-y-2.5 rounded-2xl border border-[#e8dac8] bg-[#faf4ea] p-3.5 text-xs leading-5 text-[#4a3124] sm:text-[13px] dark:border-[#4e372b] dark:bg-[#211611] dark:text-[#e2d1be]">
+                  <div className="flex items-start gap-2.5">
+                    <input
+                      id="signup-accept-terms"
+                      name="acceptTerms"
+                      type="checkbox"
+                      checked={acceptedTerms}
+                      onChange={(event) => setAcceptedTerms(event.target.checked)}
+                      className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#9e531a] dark:accent-[#e6c88a]"
+                      style={{ minHeight: "16px", width: "16px" }}
+                    />
+                    <label
+                      htmlFor="signup-accept-terms"
+                      className="cursor-pointer select-none leading-5"
+                    >
+                      I have read and agree to the{" "}
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          onOpenLegal("terms");
+                        }}
+                        className="compact-dot inline font-bold text-[#9e531a] underline decoration-[#b86b43]/60 underline-offset-2 transition hover:text-[#7a3c12] dark:text-[#e6c88a] dark:hover:text-[#f6e4b8]"
+                        style={{ minHeight: "auto" }}
+                      >
+                        Terms &amp; Conditions
+                      </button>
+                      .
+                    </label>
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <input
+                      id="signup-accept-privacy"
+                      name="acceptPrivacy"
+                      type="checkbox"
+                      checked={acceptedPrivacy}
+                      onChange={(event) => setAcceptedPrivacy(event.target.checked)}
+                      className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#9e531a] dark:accent-[#e6c88a]"
+                      style={{ minHeight: "16px", width: "16px" }}
+                    />
+                    <label
+                      htmlFor="signup-accept-privacy"
+                      className="cursor-pointer select-none leading-5"
+                    >
+                      I have read and agree to the{" "}
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          onOpenLegal("privacy");
+                        }}
+                        className="compact-dot inline font-bold text-[#9e531a] underline decoration-[#b86b43]/60 underline-offset-2 transition hover:text-[#7a3c12] dark:text-[#e6c88a] dark:hover:text-[#f6e4b8]"
+                        style={{ minHeight: "auto" }}
+                      >
+                        Privacy Policy
+                      </button>
+                      .
+                    </label>
+                  </div>
+
+                  {!legalAccepted && (
+                    <p className="pt-0.5 text-[11px] font-medium text-[#7f3f10] dark:text-[#e6c88a]/90">
+                      Please accept both policies to enable account creation.
+                    </p>
+                  )}
+                </div>
+              )}
+
               <button
-                disabled={authLoading}
+                disabled={submitDisabled}
                 type="submit"
-                className="w-full rounded-xl bg-linear-to-r from-[#9e531a] to-[#b86b43] px-4 py-3.5 font-semibold text-[#faf5ed] shadow-sm transition hover:-translate-y-0.5 hover:from-[#844212] hover:to-[#9e531a] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60 dark:from-[#b86b43] dark:to-[#9e531a] dark:hover:from-[#c67a4b] dark:hover:to-[#b45e20] dark:shadow-[0_6px_22px_rgba(230,200,138,0.2)]"
+                className="w-full rounded-xl bg-linear-to-r from-[#9e531a] to-[#b86b43] px-4 py-3.5 font-semibold text-[#faf5ed] shadow-sm transition hover:-translate-y-0.5 hover:from-[#844212] hover:to-[#9e531a] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:translate-y-0 dark:from-[#b86b43] dark:to-[#9e531a] dark:hover:from-[#c67a4b] dark:hover:to-[#b45e20] dark:shadow-[0_6px_22px_rgba(230,200,138,0.2)]"
               >
-                {authLoading ? "Please wait..." : authMode === "signup" ? "Create account" : "Login"}
+                {authLoading ? "Please wait..." : isSignup ? "Create account" : "Login"}
               </button>
             </form>
           </section>
         </div>
       </main>
 
-      <footer className="relative z-10 py-4 text-center text-xs text-[#6e5242] dark:text-[#b89f8b]">
-        Made for students, with care · Palampur, Himachal Pradesh
+      <footer className="relative z-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 px-4 py-4 text-center text-xs text-[#6e5242] dark:text-[#b89f8b]">
+        <span>Made for students, with care · Palampur, Himachal Pradesh</span>
+        <span aria-hidden="true" className="hidden sm:inline">·</span>
+        <button
+          type="button"
+          onClick={() => onOpenLegal("terms")}
+          className="compact-dot underline decoration-[#b86b43]/40 underline-offset-2 transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]"
+          style={{ minHeight: "auto" }}
+        >
+          Terms &amp; Conditions
+        </button>
+        <button
+          type="button"
+          onClick={() => onOpenLegal("privacy")}
+          className="compact-dot underline decoration-[#b86b43]/40 underline-offset-2 transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]"
+          style={{ minHeight: "auto" }}
+        >
+          Privacy Policy
+        </button>
+        <a
+          href={`mailto:${CONTACT_EMAIL}`}
+          className="inline-flex items-center gap-1 transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]"
+        >
+          <Mail size={12} />
+          {CONTACT_EMAIL}
+        </a>
       </footer>
     </div>
   );

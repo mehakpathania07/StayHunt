@@ -1,0 +1,136 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Role marker identifying authorized StayHunt administrators.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["admin"] }
+      },
+      "required": ["role"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Student or accommodation provider profile with legal acceptance audit fields.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "role": { "type": "string", "enum": ["student", "provider"] },
+        "termsAccepted": { "type": "boolean" },
+        "termsAcceptedAt": { "type": "string", "format": "date-time" },
+        "termsVersion": { "type": "string", "maxLength": 20 },
+        "privacyAccepted": { "type": "boolean" },
+        "privacyAcceptedAt": { "type": "string", "format": "date-time" },
+        "privacyVersion": { "type": "string", "maxLength": 20 },
+        "emailVerifiedAt": { "type": "string", "format": "date-time" },
+        "verificationStatus": { "type": "string", "enum": ["Not Submitted", "Pending", "Approved", "Rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role"]
+    },
+    "ProviderVerification": {
+      "title": "ProviderVerification",
+      "description": "Private metadata for provider verification documents stored in Firebase Storage (no public URLs).",
+      "type": "object",
+      "properties": {
+        "providerUid": { "type": "string", "maxLength": 128 },
+        "providerEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "consentGiven": { "type": "boolean" },
+        "consentAt": { "type": "string", "format": "date-time" },
+        "consentVersion": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["Not Submitted", "Pending", "Approved", "Rejected"] },
+        "documents": { "type": "object" },
+        "reviewNote": { "type": "string", "maxLength": 600 },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["providerUid", "consentGiven", "status"]
+    },
+    "Listing": {
+      "title": "Listing",
+      "description": "Accommodation listing submitted by a provider or administrator.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 160 },
+        "location": { "type": "string", "maxLength": 120 },
+        "institution": { "type": "string", "maxLength": 160 },
+        "type": { "type": "string", "maxLength": 60 },
+        "rent": { "type": "number" },
+        "availability": { "type": "string", "enum": ["Available", "Full"] },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] },
+        "ownerUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["name", "rent", "ownerUid"]
+    },
+    "ListingPrivate": {
+      "title": "ListingPrivate",
+      "description": "Private owner contact email stored separately from public listing documents (admin and owning provider only).",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "ownerEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["listingId", "ownerUid", "ownerEmail"]
+    },
+    "Wishlist": {
+      "title": "Wishlist",
+      "description": "Saved listing IDs belonging to a verified user.",
+      "type": "object",
+      "properties": {
+        "listingIds": { "type": "array" }
+      },
+      "required": ["listingIds"]
+    },
+    "VisitRequest": {
+      "title": "VisitRequest",
+      "description": "Student request to arrange a property visit.",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string", "maxLength": 128 },
+        "listingName": { "type": "string", "maxLength": 160 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "visitDate": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["Pending", "Accepted", "Rejected", "Archived", "Closed"] }
+      },
+      "required": ["listingId", "studentId", "studentName", "phone", "visitDate", "status"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Admin role markers managed out-of-band in Firebase Console."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles with Terms & Privacy acceptance timestamps and versions."
+    },
+    "/providerVerifications/{providerUid}": {
+      "schema": { "$ref": "#/entities/ProviderVerification" },
+      "description": "Provider verification consent, document metadata paths, status, and admin review notes."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Student accommodation listings."
+    },
+    "/listingPrivate/{listingId}": {
+      "schema": { "$ref": "#/entities/ListingPrivate" },
+      "description": "Private provider contact email metadata for admin review of listings."
+    },
+    "/wishlists/{userId}": {
+      "schema": { "$ref": "#/entities/Wishlist" },
+      "description": "Per-user saved listing IDs."
+    },
+    "/visitRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/VisitRequest" },
+      "description": "Property visit requests submitted by students."
+    }
+  }
+}

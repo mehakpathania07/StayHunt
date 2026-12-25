@@ -26,6 +26,7 @@ import {
   ShieldCheck,
   ChevronLeft,
   ChevronRight,
+  Mail,
 } from "lucide-react";
 import { getFirestoreListings } from "./firestoreTest";
 import {
@@ -33,12 +34,17 @@ import {
   FURNITURE_SUGGESTIONS,
   splitFurnishingAndFacilities,
 } from "./data/listingsCatalog";
+import { CONTACT_EMAIL, LEGAL_VERSIONS } from "./data/legalPolicies";
 import { auth, db, firebaseInitError } from "./firebase";
 import InteractiveBackdrop from "./components/InteractiveBackdrop";
 import PuppyLoader from "./components/PuppyLoader";
 import ThemeToggle from "./components/ThemeToggle";
 import WelcomeIntro from "./components/WelcomeIntro";
 import AuthScreen from "./components/AuthScreen";
+import EmailVerificationScreen from "./components/EmailVerificationScreen";
+import LegalModal from "./components/LegalModal";
+import ProviderVerificationPanel from "./components/ProviderVerificationPanel";
+import AdminVerificationTab from "./components/AdminVerificationTab";
 import confetti from "canvas-confetti";
 import {
   addDoc,
@@ -56,8 +62,10 @@ import {
   where,
 } from "firebase/firestore";
 import {
+  applyActionCode,
   onAuthStateChanged,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   signInWithEmailAndPassword,
   signOut,
 } from "firebase/auth";
@@ -107,7 +115,17 @@ function App() {
       return "light";
     }
   });
-  const [showWelcomeIntro, setShowWelcomeIntro] = useState(true);
+  const [showWelcomeIntro, setShowWelcomeIntro] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("mode") === "verifyEmail" && params.get("oobCode")) {
+        return false;
+      }
+    } catch {
+      // Fall back to showing the welcome intro
+    }
+    return true;
+  });
   const [authReady, setAuthReady] = useState(!auth);
   const [stays, setStays] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -158,7 +176,19 @@ function App() {
   const [visitRequests, setVisitRequests] = useState([]);
   const [studentRequests, setStudentRequests] = useState([]);
   const [showMyRequests, setShowMyRequests] = useState(false);
-  const [showTerms, setShowTerms] = useState(false);
+  const [legalModalType, setLegalModalType] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
+  const [emailVerifiedState, setEmailVerifiedState] = useState(false);
+  const [verificationCooldown, setVerificationCooldown] = useState(0);
+  const [verificationResending, setVerificationResending] = useState(false);
+  const [verificationRefreshing, setVerificationRefreshing] = useState(false);
+  const [verificationStatusMsg, setVerificationStatusMsg] = useState("");
+  const [verificationErrorMsg, setVerificationErrorMsg] = useState("");
+  const [verificationSuccessMsg, setVerificationSuccessMsg] = useState("");
+  const [providerVerifications, setProviderVerifications] = useState([]);
+  const [listingPrivateById, setListingPrivateById] = useState({});
+  const handledActionCodeRef = useRef(false);
   const [adminMessage, setAdminMessage] = useState("");
   const [listingSaving, setListingSaving] = useState(false);
   const [editingListingId, setEditingListingId] = useState(null);
@@ -186,6 +216,8 @@ function App() {
     setTheme((prev) => (prev === "night" ? "light" : "night"));
   }
 
+  const isEmailVerified = Boolean(currentUser && (emailVerifiedState || currentUser.emailVerified));
+
   useEffect(() => {
     if (!auth) {
       return undefined;
@@ -194,6 +226,7 @@ function App() {
       auth,
       (user) => {
         setCurrentUser(user);
+        setEmailVerifiedState(Boolean(user?.emailVerified));
         setAuthReady(true);
       },
       (err) => {
@@ -202,6 +235,85 @@ function App() {
       }
     );
     return unsubscribe;
+  }, []);
+
+  // Cooldown countdown timer for Resend Verification Email
+  useEffect(() => {
+    if (verificationCooldown <= 0) return undefined;
+    const timer = window.setTimeout(() => {
+      setVerificationCooldown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [verificationCooldown]);
+
+  // Handle Firebase email verification links (?mode=verifyEmail&oobCode=...) gracefully
+  useEffect(() => {
+    if (!auth || handledActionCodeRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get("mode");
+    const oobCode = params.get("oobCode");
+    if (mode !== "verifyEmail" || !oobCode) return;
+
+    handledActionCodeRef.current = true;
+
+    // Strip query params so refreshing doesn't re-submit a single-use code
+    const cleanUrl = `${window.location.pathname}${window.location.hash || ""}`;
+    window.history.replaceState({}, document.title, cleanUrl);
+
+    (async () => {
+      try {
+        await applyActionCode(auth, oobCode);
+        if (auth.currentUser) {
+          await auth.currentUser.reload();
+          if (auth.currentUser.emailVerified) {
+            await auth.currentUser.getIdToken(true);
+          }
+          setEmailVerifiedState(Boolean(auth.currentUser.emailVerified));
+          setCurrentUser(auth.currentUser);
+          if (auth.currentUser.emailVerified && db) {
+            setDoc(
+              doc(db, "users", auth.currentUser.uid),
+              { emailVerifiedAt: serverTimestamp(), updatedAt: serverTimestamp() },
+              { merge: true }
+            ).catch(() => {});
+          }
+          setVerificationSuccessMsg("Email verified! Welcome to StayHunt.");
+          setVerificationErrorMsg("");
+        } else {
+          setAuthMode("login");
+          setAuthMessage(
+            "Your email address has been verified! Please log in normally to continue."
+          );
+          setAuthError("");
+        }
+      } catch (err) {
+        console.error("Email verification action error:", err);
+        const code = err?.code || "";
+        const friendly =
+          code === "auth/expired-action-code"
+            ? "This verification link has expired. Please request a new verification email."
+            : code === "auth/invalid-action-code"
+              ? "This verification link is invalid or has already been used. If you already verified, try logging in or refreshing your status."
+              : "Could not verify your email with that link. Please request a new verification email.";
+
+        if (auth.currentUser) {
+          try {
+            await auth.currentUser.reload();
+            if (auth.currentUser.emailVerified) {
+              setEmailVerifiedState(true);
+              setVerificationSuccessMsg("Your account is already verified!");
+              return;
+            }
+          } catch {
+            // Keep showing the friendly link message
+          }
+          setVerificationErrorMsg(friendly);
+        } else {
+          setAuthMode("login");
+          setAuthError(friendly);
+        }
+      }
+    })();
   }, []);
 
   useEffect(() => {
@@ -251,7 +363,7 @@ function App() {
     let active = true;
 
     async function verifyAdmin() {
-      if (!currentUser || !db) {
+      if (!currentUser || !isEmailVerified || !db) {
         setIsAdmin(false);
         setAccountRole("student");
         setAdminChecking(false);
@@ -294,11 +406,10 @@ function App() {
 
     void verifyAdmin();
     return () => { active = false; };
-  }, [currentUser]);
+  }, [currentUser, isEmailVerified]);
 
   useEffect(() => {
-    if (!currentUser || !db || isAdmin || accountRole !== "provider") {
-    
+    if (!currentUser || !isEmailVerified || !db || isAdmin || accountRole !== "provider") {
       return undefined;
     }
     const providerQuery = query(collection(db, "listings"), where("ownerUid", "==", currentUser.uid));
@@ -309,10 +420,10 @@ function App() {
       setProviderMessage("Could not load your listings. Please check your Firestore rules.");
     });
     return unsubscribe;
-  }, [currentUser, isAdmin, accountRole]);
+  }, [currentUser, isEmailVerified, isAdmin, accountRole]);
 
   useEffect(() => {
-    if (!currentUser || !db || isAdmin) {
+    if (!currentUser || !isEmailVerified || !db || isAdmin) {
       return undefined;
     }
 
@@ -336,10 +447,10 @@ function App() {
       }
     );
     return unsubscribe;
-  }, [currentUser, isAdmin]);
+  }, [currentUser, isEmailVerified, isAdmin]);
 
   useEffect(() => {
-    if (!isAdmin || !showAdminDashboard || !db) return undefined;
+    if (!isAdmin || !isEmailVerified || !showAdminDashboard || !db) return undefined;
 
     const requestsQuery = query(
       collection(db, "visitRequests"),
@@ -357,13 +468,58 @@ function App() {
     );
 
     return unsubscribe;
-  }, [isAdmin, showAdminDashboard]);
+  }, [isAdmin, isEmailVerified, showAdminDashboard]);
+
+  useEffect(() => {
+    if (!isAdmin || !isEmailVerified || !showAdminDashboard || !db) return undefined;
+
+    const verificationsQuery = query(collection(db, "providerVerifications"));
+    const unsubscribe = onSnapshot(
+      verificationsQuery,
+      (snapshot) => {
+        const items = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+        items.sort((a, b) => {
+          const aTime = a.submittedAt?.toMillis?.() || a.updatedAt?.toMillis?.() || 0;
+          const bTime = b.submittedAt?.toMillis?.() || b.updatedAt?.toMillis?.() || 0;
+          return bTime - aTime;
+        });
+        setProviderVerifications(items);
+      },
+      (err) => {
+        console.error("Provider verifications loading failed:", err);
+        setAdminMessage("Could not load provider verifications. Check Firestore rules.");
+      }
+    );
+
+    return unsubscribe;
+  }, [isAdmin, isEmailVerified, showAdminDashboard]);
+
+  useEffect(() => {
+    if (!isAdmin || !isEmailVerified || !showAdminDashboard || !db) return undefined;
+
+    const privateListingsQuery = query(collection(db, "listingPrivate"));
+    const unsubscribe = onSnapshot(
+      privateListingsQuery,
+      (snapshot) => {
+        const nextMap = {};
+        snapshot.docs.forEach((item) => {
+          nextMap[item.id] = item.data();
+        });
+        setListingPrivateById(nextMap);
+      },
+      (err) => {
+        console.error("Private listing metadata loading failed:", err);
+      }
+    );
+
+    return unsubscribe;
+  }, [isAdmin, isEmailVerified, showAdminDashboard]);
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadUserWishlist() {
-      if (!currentUser || !db) {
+      if (!currentUser || !isEmailVerified || !db) {
         setWishlist([]);
         setWishlistReady(true);
         return;
@@ -385,7 +541,7 @@ function App() {
 
     void loadUserWishlist();
     return () => { cancelled = true; };
-  }, [currentUser]);
+  }, [currentUser, isEmailVerified]);
 
   async function handleEmailAuth(event) {
     event.preventDefault();
@@ -398,24 +554,70 @@ function App() {
     }
     setAuthError("");
     setAuthMessage("");
-    setAuthLoading(true);
+    setVerificationErrorMsg("");
+    setVerificationStatusMsg("");
+    setVerificationSuccessMsg("");
+
     const formData = new FormData(event.currentTarget);
     const email = String(formData.get("email") || "").trim();
     const password = String(formData.get("password") || "");
     const requestedRole = authMode === "signup" ? String(formData.get("accountRole") || "student") : "student";
+
+    if (authMode === "signup" && (!acceptedTerms || !acceptedPrivacy)) {
+      setAuthError(
+        "Please read and accept both the Terms & Conditions and the Privacy Policy before creating an account."
+      );
+      return;
+    }
+
+    setAuthLoading(true);
     try {
       if (authMode === "signup") {
+        const role = requestedRole === "provider" ? "provider" : "student";
         const credential = await createUserWithEmailAndPassword(auth, email, password);
+
         await setDoc(doc(db, "users", credential.user.uid), {
           email,
-          role: requestedRole === "provider" ? "provider" : "student",
+          role,
+          termsAccepted: true,
+          termsAcceptedAt: serverTimestamp(),
+          termsVersion: LEGAL_VERSIONS.terms,
+          privacyAccepted: true,
+          privacyAcceptedAt: serverTimestamp(),
+          privacyVersion: LEGAL_VERSIONS.privacy,
+          ...(role === "provider" ? { verificationStatus: "Not Submitted" } : {}),
           createdAt: serverTimestamp(),
         });
-        setAccountRole(requestedRole === "provider" ? "provider" : "student");
-        setAuthMessage(requestedRole === "provider" ? "Provider account created. You can now add accommodation listings." : "Student account created successfully!");
+
+        try {
+          await sendEmailVerification(credential.user);
+          setVerificationSuccessMsg(
+            "Verification email sent! Open the link in your inbox, then refresh your status."
+          );
+          setVerificationCooldown(60);
+        } catch (verifyErr) {
+          console.error("Initial verification email send failed:", verifyErr);
+          setVerificationErrorMsg(
+            verifyErr?.code === "auth/too-many-requests"
+              ? "Too many verification emails requested. Please wait a minute and try Resend Verification Email."
+              : "Your account was created, but we couldn't send the verification email yet. Please press Resend Verification Email."
+          );
+        }
+
+        setAccountRole(role);
+        setEmailVerifiedState(Boolean(credential.user.emailVerified));
+        setAcceptedTerms(false);
+        setAcceptedPrivacy(false);
       } else {
-        await signInWithEmailAndPassword(auth, email, password);
-        setAuthMessage("You are logged in!");
+        const credential = await signInWithEmailAndPassword(auth, email, password);
+        setEmailVerifiedState(Boolean(credential.user.emailVerified));
+        if (!credential.user.emailVerified) {
+          setVerificationStatusMsg(
+            "Your email address is not verified yet. Please verify using the link sent to your inbox, or resend a fresh link below."
+          );
+        } else {
+          setAuthMessage("You are logged in!");
+        }
       }
       setShowWelcomeIntro(false);
       window.scrollTo({ top: 0, behavior: "auto" });
@@ -436,10 +638,83 @@ function App() {
     }
   }
 
+  async function handleResendVerification() {
+    if (!auth?.currentUser || verificationResending || verificationCooldown > 0) return;
+    setVerificationResending(true);
+    setVerificationErrorMsg("");
+    setVerificationStatusMsg("");
+    setVerificationSuccessMsg("");
+    try {
+      await auth.currentUser.reload();
+      if (auth.currentUser.emailVerified) {
+        setEmailVerifiedState(true);
+        setCurrentUser(auth.currentUser);
+        setVerificationSuccessMsg("Your email is already verified!");
+        return;
+      }
+      await sendEmailVerification(auth.currentUser);
+      setVerificationSuccessMsg(
+        "A fresh verification link has been sent to your inbox."
+      );
+      setVerificationCooldown(60);
+    } catch (err) {
+      console.error("Resend verification email error:", err);
+      setVerificationErrorMsg(
+        err?.code === "auth/too-many-requests"
+          ? "Please wait a moment before requesting another verification email."
+          : err?.message || "Could not resend verification email right now."
+      );
+    } finally {
+      setVerificationResending(false);
+    }
+  }
+
+  async function handleRefreshVerificationStatus() {
+    if (!auth?.currentUser || verificationRefreshing) return;
+    setVerificationRefreshing(true);
+    setVerificationErrorMsg("");
+    setVerificationStatusMsg("");
+    setVerificationSuccessMsg("");
+    try {
+      await auth.currentUser.reload();
+      const verified = Boolean(auth.currentUser.emailVerified);
+      if (verified) {
+        await auth.currentUser.getIdToken(true);
+      }
+      setEmailVerifiedState(verified);
+      setCurrentUser(auth.currentUser);
+      if (verified) {
+        if (db) {
+          setDoc(
+            doc(db, "users", auth.currentUser.uid),
+            { emailVerifiedAt: serverTimestamp(), updatedAt: serverTimestamp() },
+            { merge: true }
+          ).catch(() => {});
+        }
+        showToast("Email verified! Welcome to StayHunt.");
+        window.scrollTo({ top: 0, behavior: "auto" });
+      } else {
+        setVerificationStatusMsg(
+          "We haven't detected verification yet. Please click the link in your email inbox (check Spam/Promotions too), then refresh again."
+        );
+      }
+    } catch (err) {
+      console.error("Refresh verification status error:", err);
+      setVerificationErrorMsg(
+        err?.code === "auth/user-token-expired"
+          ? "Your session expired. Please sign out and log in again."
+          : "Could not check verification status. Please check your connection and try again."
+      );
+    } finally {
+      setVerificationRefreshing(false);
+    }
+  }
+
   async function handleLogout() {
     try {
       if (auth) await signOut(auth);
       setCurrentUser(null);
+      setEmailVerifiedState(false);
       setShowProfile(false);
       setShowProviderDashboard(false);
       setShowAdminDashboard(false);
@@ -449,6 +724,14 @@ function App() {
       setAuthMode("login");
       setAuthError("");
       setAuthMessage("");
+      setAcceptedTerms(false);
+      setAcceptedPrivacy(false);
+      setVerificationErrorMsg("");
+      setVerificationStatusMsg("");
+      setVerificationSuccessMsg("");
+      setVerificationCooldown(0);
+      setProviderVerifications([]);
+      setListingPrivateById({});
       window.scrollTo({ top: 0, behavior: "auto" });
     } catch (err) {
       console.error("Logout error:", err);
@@ -470,12 +753,19 @@ function App() {
     setShowWelcomeIntro(false);
   }
 
-  async function loadListings() {
+  async function loadListings(includeAllOverride) {
+    if (!isEmailVerified) {
+      setStays([]);
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       setError("");
 
-      const data = await getFirestoreListings();
+      const data = await getFirestoreListings({
+        includeAll: typeof includeAllOverride === "boolean" ? includeAllOverride : isAdmin,
+      });
       setStays(data);
     } catch (err) {
       console.error("Firestore loading error:", err);
@@ -490,12 +780,25 @@ function App() {
   useEffect(() => {
     let cancelled = false;
 
-    async function loadListings() {
+    async function fetchListings() {
+      if (!isEmailVerified) {
+        if (!cancelled) {
+          setStays([]);
+          setLoading(false);
+          setError("");
+        }
+        return;
+      }
+
+      if (adminChecking) {
+        return;
+      }
+
       try {
         setLoading(true);
         setError("");
 
-        const data = await getFirestoreListings();
+        const data = await getFirestoreListings({ includeAll: isAdmin });
         if (!cancelled) {
           setStays(data);
         }
@@ -513,12 +816,12 @@ function App() {
       }
     }
 
-    void loadListings();
+    void fetchListings();
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isEmailVerified, adminChecking, isAdmin]);
 
   const filteredStays = useMemo(() => {
     return stays.filter((stay) => {
@@ -579,9 +882,11 @@ function App() {
   ]);
 
   async function toggleWishlist(id) {
-    if (!currentUser) {
+    if (!currentUser || !isEmailVerified) {
       openAuth("login");
-      setAuthError("Please log in to use your wishlist.");
+      setAuthError(
+        currentUser ? "Please verify your email address to use your wishlist." : "Please log in to use your wishlist."
+      );
       return;
     }
     if (!db) {
@@ -608,7 +913,7 @@ function App() {
 
   async function createProviderListing(event) {
     event.preventDefault();
-    if (!currentUser || !db || accountRole !== "provider" || isAdmin) return;
+    if (!currentUser || !isEmailVerified || !db || accountRole !== "provider" || isAdmin) return;
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") || "").trim();
     const rent = Number(form.get("rent"));
@@ -627,7 +932,7 @@ function App() {
       bathroom,
     });
     try {
-      await addDoc(collection(db, "listings"), {
+      const listingRef = await addDoc(collection(db, "listings"), {
         name,
         location: String(form.get("location") || "Palampur").trim(),
         institution: String(form.get("institution") || "").trim(),
@@ -644,16 +949,22 @@ function App() {
         description: String(form.get("description") || "").trim(),
         availability: "Available",
         ownerUid: currentUser.uid,
-        ownerEmail: currentUser.email || "",
         status: "Pending",
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
+      });
+      // Keep provider contact email out of public listing documents.
+      await setDoc(doc(db, "listingPrivate", listingRef.id), {
+        listingId: listingRef.id,
+        ownerUid: currentUser.uid,
+        ownerEmail: currentUser.email || "",
+        createdAt: serverTimestamp(),
       });
       event.currentTarget.reset();
       setProviderFurniture("");
       setProviderFacilities("");
       setProviderMessage("Your listing was submitted for admin approval. It will appear publicly after approval.");
-      await loadListings();
+      await loadListings(false);
     } catch (err) {
       console.error("Provider listing submission failed:", err);
       setProviderMessage("Could not submit listing. Check Firestore permissions and try again.");
@@ -663,7 +974,7 @@ function App() {
   }
 
   async function updateProviderAvailability(listingId, availability) {
-    if (!currentUser || !db || accountRole !== "provider") return;
+    if (!currentUser || !isEmailVerified || !db || accountRole !== "provider") return;
     try {
       await updateDoc(doc(db, "listings", listingId), { availability, updatedAt: serverTimestamp() });
       setProviderMessage("Availability updated.");
@@ -783,8 +1094,9 @@ function App() {
     if (!db) return;
     try {
       await deleteDoc(doc(db, "listings", listingId));
+      deleteDoc(doc(db, "listingPrivate", listingId)).catch(() => {});
       setAdminMessage("Listing deleted.");
-      await loadListings();
+      await loadListings(true);
     } catch (err) {
       console.error("Deleting listing failed:", err);
       setAdminMessage("Could not delete listing. Check Firestore permissions.");
@@ -877,9 +1189,11 @@ function App() {
   }
 
   function openWishlist() {
-    if (!currentUser) {
+    if (!currentUser || !isEmailVerified) {
       openAuth("login");
-      setAuthError("Please log in to view your wishlist.");
+      setAuthError(
+        currentUser ? "Please verify your email address to view your wishlist." : "Please log in to view your wishlist."
+      );
       return;
     }
     setShowWishlist(true);
@@ -890,10 +1204,16 @@ function App() {
   async function handleBookingSubmit(event) {
     event.preventDefault();
     if (bookingSubmittingRef.current) return;
-    if (!currentUser || !db) {
+    if (!currentUser || !isEmailVerified || !db) {
       setBookingStay(null);
-      openAuth("login");
-      setAuthError(!db ? "Firebase is not configured yet." : "Please log in before sending a visit request.");
+      if (!currentUser) openAuth("login");
+      setAuthError(
+        !db
+          ? "Firebase is not configured yet."
+          : currentUser
+            ? "Please verify your email address before sending a visit request."
+            : "Please log in before sending a visit request."
+      );
       return;
     }
     if (!bookingStay) return;
@@ -1234,6 +1554,28 @@ function App() {
             onSubmit={handleEmailAuth}
             hasFirebase={Boolean(auth && db)}
             firebaseError={firebaseInitError}
+            acceptedTerms={acceptedTerms}
+            setAcceptedTerms={setAcceptedTerms}
+            acceptedPrivacy={acceptedPrivacy}
+            setAcceptedPrivacy={setAcceptedPrivacy}
+            onOpenLegal={setLegalModalType}
+          />
+        </>
+      ) : !isEmailVerified ? (
+        <>
+          <InteractiveBackdrop theme={theme} />
+          <EmailVerificationScreen
+            userEmail={currentUser.email || ""}
+            onResend={handleResendVerification}
+            onRefresh={handleRefreshVerificationStatus}
+            onSignOut={handleLogout}
+            onOpenLegal={setLegalModalType}
+            resending={verificationResending}
+            refreshing={verificationRefreshing}
+            cooldownSeconds={verificationCooldown}
+            statusMessage={verificationStatusMsg}
+            errorMessage={verificationErrorMsg}
+            actionSuccessMessage={verificationSuccessMsg}
           />
         </>
       ) : (
@@ -1303,7 +1645,12 @@ function App() {
               <button type="button" onClick={() => setShowProviderDashboard(false)} className="rounded-full border border-[#dcc7ae] px-4 py-2 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#38261d]">Back to website</button>
             </div>
           </div>
-          <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[.9fr_1.1fr]">
+          <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+            <ProviderVerificationPanel
+              currentUser={currentUser}
+              onOpenLegal={setLegalModalType}
+            />
+            <div className="grid gap-6 lg:grid-cols-[.9fr_1.1fr]">
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-4 dark:border-[#4a3327] dark:bg-[#2a1c15]"><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">My listings</p><p className="mt-1 text-3xl font-extrabold text-[#9e531a] dark:text-[#e6c88a]">{providerListings.length}</p></div>
@@ -1369,6 +1716,7 @@ function App() {
                 );
               })}</div>
             </div>
+            </div>
           </div>
         </section>
       )}
@@ -1386,7 +1734,19 @@ function App() {
           </div>
           <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
             <div className="mb-6 flex flex-wrap gap-2">
-              {[{id:"overview",label:"Overview"},{id:"listings",label:"Manage Listings"},{id:"requests",label:"Visit Requests"}].map((tab) => (
+              {[
+                { id: "overview", label: "Overview" },
+                { id: "listings", label: "Manage Listings" },
+                {
+                  id: "verifications",
+                  label: `Provider Verification${
+                    providerVerifications.filter((v) => v.status === "Pending").length > 0
+                      ? ` (${providerVerifications.filter((v) => v.status === "Pending").length})`
+                      : ""
+                  }`,
+                },
+                { id: "requests", label: "Visit Requests" },
+              ].map((tab) => (
                 <button key={tab.id} type="button" onClick={() => { setAdminTab(tab.id); setAdminMessage(""); }} className={`rounded-full px-4 py-2 text-sm font-semibold ${adminTab === tab.id ? "bg-[#9e531a] text-[#faf5ed] dark:bg-[#b86b43]" : "border border-[#dcc7ae] bg-[#fffdf9] text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:bg-[#2a1c15] dark:text-[#decbb8] dark:hover:bg-[#38261d]"}`}>{tab.label}</button>
               ))}
             </div>
@@ -1395,20 +1755,29 @@ function App() {
             {adminTab === "overview" && (
               <div>
                 <h2 className="mb-5 text-2xl font-extrabold">Dashboard overview</h2>
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]"><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">Total listings</p><p className="mt-2 text-3xl font-extrabold text-[#9e531a] dark:text-[#e6c88a]">{stays.length}</p></div>
                   <div className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]"><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">Available listings</p><p className="mt-2 text-3xl font-extrabold text-[#9e531a] dark:text-[#e6c88a]">{stays.filter((item) => String(item.availability || "Available").toLowerCase() === "available").length}</p></div>
                   <div className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]"><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">Pending visit requests</p><p className="mt-2 text-3xl font-extrabold text-[#9e531a] dark:text-[#e6c88a]">{visitRequests.filter((item) => item.status === "Pending").length}</p></div>
+                  <div className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]"><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">Pending verifications</p><p className="mt-2 text-3xl font-extrabold text-[#9e531a] dark:text-[#e6c88a]">{providerVerifications.filter((item) => item.status === "Pending").length}</p></div>
                 </div>
-                <div className="mt-6 rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]"><h3 className="font-bold">Quick note</h3><p className="mt-2 text-sm leading-6 text-[#5a3e2e] dark:text-[#decbb8]">Use Manage Listings to add or update accommodation details. Visit requests submitted by signed-in students will appear in the Visit Requests section.</p></div>
+                <div className="mt-6 rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]"><h3 className="font-bold">Quick note</h3><p className="mt-2 text-sm leading-6 text-[#5a3e2e] dark:text-[#decbb8]">Use Manage Listings to add or update accommodation details, Provider Verification to privately review uploaded identity and property documents, and Visit Requests to manage student visits.</p></div>
               </div>
+            )}
+
+            {adminTab === "verifications" && (
+              <AdminVerificationTab
+                verifications={providerVerifications}
+                currentUser={currentUser}
+                setAdminMessage={setAdminMessage}
+              />
             )}
 
             {adminTab === "listings" && (
               <div className="space-y-6">
                 <section className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]">
                   <div className="mb-4 flex items-center gap-2"><ShieldCheck className="text-[#9e531a] dark:text-[#e6c88a]" /><h2 className="text-xl font-extrabold">Provider submissions awaiting review</h2></div>
-                  {stays.filter((item) => item.status === "Pending").length === 0 ? <p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">No pending provider listings right now.</p> : <div className="grid gap-3 md:grid-cols-2">{stays.filter((item) => item.status === "Pending").map((item) => <article key={item.id} className="rounded-xl border border-[#e8dac8] bg-[#faf5ed] p-4 dark:border-[#573d2f] dark:bg-[#35231b]"><h3 className="font-bold">{item.name || "New accommodation"}</h3><p className="mt-1 text-sm text-[#5a3e2e] dark:text-[#decbb8]">{item.location} · ₹{Number(item.rent || 0).toLocaleString("en-IN")} / month</p><p className="mt-1 text-xs text-[#6e5242] dark:text-[#b89f8b]">Provider: {item.ownerEmail || "Email not available"}</p><div className="mt-3 flex gap-2"><button type="button" onClick={() => reviewProviderListing(item.id, "Approved")} className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Approve</button><button type="button" onClick={() => reviewProviderListing(item.id, "Rejected")} className="rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reject</button></div></article>)}</div>}
+                  {stays.filter((item) => item.status === "Pending").length === 0 ? <p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">No pending provider listings right now.</p> : <div className="grid gap-3 md:grid-cols-2">{stays.filter((item) => item.status === "Pending").map((item) => <article key={item.id} className="rounded-xl border border-[#e8dac8] bg-[#faf5ed] p-4 dark:border-[#573d2f] dark:bg-[#35231b]"><h3 className="font-bold">{item.name || "New accommodation"}</h3><p className="mt-1 text-sm text-[#5a3e2e] dark:text-[#decbb8]">{item.location} · ₹{Number(item.rent || 0).toLocaleString("en-IN")} / month</p><p className="mt-1 text-xs text-[#6e5242] dark:text-[#b89f8b]">Provider: {listingPrivateById[item.id]?.ownerEmail || item.ownerEmail || "Email not available"}</p><div className="mt-3 flex gap-2"><button type="button" onClick={() => reviewProviderListing(item.id, "Approved")} className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Approve</button><button type="button" onClick={() => reviewProviderListing(item.id, "Rejected")} className="rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reject</button></div></article>)}</div>}
                 </section>
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
                 <form onSubmit={saveListing} className="rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-5 dark:border-[#4a3327] dark:bg-[#2a1c15]">
@@ -1454,7 +1823,7 @@ function App() {
                     <button disabled={listingSaving} type="submit" className="w-full rounded-xl bg-[#9e531a] px-4 py-3 font-semibold text-[#faf5ed] hover:bg-[#844212] disabled:opacity-60 dark:bg-[#b86b43] dark:hover:bg-[#9e531a]">{listingSaving ? "Saving..." : editingListingId ? "Save changes" : "Add listing"}</button>
                   </div>
                 </form>
-                <div className="space-y-3"><h2 className="text-xl font-extrabold">Existing listings ({stays.length})</h2>{stays.map((stay) => <div key={stay.id} className="flex flex-col gap-3 rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-4 sm:flex-row sm:items-center sm:justify-between dark:border-[#4a3327] dark:bg-[#2a1c15]"><div className="min-w-0"><p className="font-bold">{stay.name || stay.title || "Unnamed listing"}</p><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">{stay.location || "Palampur"} · ₹{Number(stay.rent ?? stay.price ?? 0).toLocaleString("en-IN")} · {stay.availability || "Availability not set"}</p></div><div className="flex shrink-0 gap-2"><button type="button" onClick={() => startEditListing(stay)} className="rounded-full border border-[#dcc7ae] px-3 py-1.5 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#38261d]">Edit</button><button type="button" onClick={() => removeListing(stay.id)} className="rounded-full border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-600 dark:border-rose-900/60 dark:text-rose-300 dark:hover:bg-rose-950/40">Delete</button></div></div>)}</div>
+                <div className="space-y-3"><h2 className="text-xl font-extrabold">Existing listings ({stays.length})</h2>{stays.map((stay) => <div key={stay.id} className="flex flex-col gap-3 rounded-2xl border border-[#e8dac8] bg-[#fffdf9] p-4 sm:flex-row sm:items-center sm:justify-between dark:border-[#4a3327] dark:bg-[#2a1c15]"><div className="min-w-0"><p className="font-bold">{stay.name || stay.title || "Unnamed listing"}{!stay.status && !String(stay.id).startsWith("curated-") && <span className="ml-2 inline-block rounded-full border border-[#e3c499] bg-[#fbf0df] px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-[#844212] dark:border-[#63442e] dark:bg-[#3f291c] dark:text-[#f0d9a8]">Legacy · no status</span>}</p><p className="text-sm text-[#6e5242] dark:text-[#b89f8b]">{stay.location || "Palampur"} · ₹{Number(stay.rent ?? stay.price ?? 0).toLocaleString("en-IN")} · {stay.availability || "Availability not set"}{stay.status && stay.status !== "Approved" ? ` · ${stay.status}` : ""}</p></div><div className="flex shrink-0 gap-2"><button type="button" onClick={() => startEditListing(stay)} className="rounded-full border border-[#dcc7ae] px-3 py-1.5 text-sm font-semibold text-[#4a3124] hover:bg-[#f6ede0] dark:border-[#573d2f] dark:text-[#f0d9a8] dark:hover:bg-[#38261d]">Edit</button><button type="button" onClick={() => removeListing(stay.id)} className="rounded-full border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-600 dark:border-rose-900/60 dark:text-rose-300 dark:hover:bg-rose-950/40">Delete</button></div></div>)}</div>
               </div>
               </div>
             )}
@@ -2262,8 +2631,6 @@ function App() {
 
       </main>
 
-      {showTerms && <div className={`modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#1c120e]/60 p-4 dark:bg-[#0d0806]/78 ${closingModal === "terms" ? "is-closing" : ""}`} onClick={() => closeWithAnimation("terms", () => setShowTerms(false))}><section role="dialog" aria-modal="true" aria-label="Terms and Conditions" className={`modal-panel max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-[#e8dac8] bg-[#fffdf9] p-6 shadow-2xl transition-colors dark:border-[#4a3327] dark:bg-[#2a1c15] dark:text-[#faf3e8] ${closingModal === "terms" ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-[#9e531a] dark:text-[#e6c88a]">StayHunt</p><h2 className="mt-1 text-2xl font-extrabold text-[#221610] dark:text-[#faf3e8]">Terms &amp; Conditions</h2></div><button type="button" onClick={() => closeWithAnimation("terms", () => setShowTerms(false))} aria-label="Close terms" className="rounded-full p-2 text-[#4a3124] hover:bg-[#f6ebdd] dark:text-[#decbb8] dark:hover:bg-[#3b271e]"><X size={20}/></button></div><div className="mt-5 space-y-4 text-sm leading-6 text-[#5a3e2e] dark:text-[#decbb8]"><p><strong className="text-[#221610] dark:text-[#faf3e8]">1. Informational purpose:</strong> StayHunt helps students discover and compare accommodation listings. Listing information is provided by property owners or administrators and should be confirmed before making a decision.</p><p><strong className="text-[#221610] dark:text-[#faf3e8]">2. Accuracy and availability:</strong> Rent, facilities, photographs, furnishing, bed count and availability may change. Contact the property provider and verify all details in person before paying any amount.</p><p><strong className="text-[#221610] dark:text-[#faf3e8]">3. Visit requests:</strong> Submitting a visit request is only a request to contact or arrange a visit. It is not a confirmed booking, rental agreement or guarantee of accommodation.</p><p><strong className="text-[#221610] dark:text-[#faf3e8]">4. User responsibility:</strong> Users should provide accurate contact details, communicate respectfully and independently review the property, terms, safety and payment arrangements.</p><p><strong className="text-[#221610] dark:text-[#faf3e8]">5. Payments:</strong> Do not send money based only on a listing or a message. Verify the property and the person receiving payment directly before making any payment.</p><p><strong className="text-[#221610] dark:text-[#faf3e8]">6. Changes:</strong> StayHunt may update listings or these terms as the service changes. Continued use of the website means you acknowledge the latest displayed terms.</p><p><strong className="text-[#221610] dark:text-[#faf3e8]">7. Contact:</strong> For website-related queries, use the contact details shown in the footer.</p></div><button type="button" onClick={() => closeWithAnimation("terms", () => setShowTerms(false))} className="mt-6 w-full rounded-xl bg-linear-to-r from-[#9e531a] to-[#b86b43] px-4 py-3 font-bold text-[#faf5ed] transition hover:brightness-110 dark:from-[#b86b43] dark:to-[#9e531a]">I understand</button></section></div>}
-
       <footer className="relative z-10 border-t border-[#e8dac8] bg-[#f6eee3]/95 px-5 pb-6 pt-10 backdrop-blur-md transition-colors duration-300 dark:border-[#3e2a20] dark:bg-[#221610]/96">
         <div className="mx-auto grid max-w-7xl gap-9 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
@@ -2279,13 +2646,17 @@ function App() {
               <button type="button" onClick={openStays} className="transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]">Explore stays</button>
               <button type="button" onClick={openWishlist} className="transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]">My wishlist</button>
               <a href="#about" className="transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]">About us</a>
-              <button type="button" onClick={() => setShowTerms(true)} className="transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]">Terms &amp; Conditions</button>
+              <button type="button" onClick={() => setLegalModalType("terms")} className="transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]">Terms &amp; Conditions</button>
+              <button type="button" onClick={() => setLegalModalType("privacy")} className="transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]">Privacy Policy</button>
             </div>
           </div>
           <div>
             <h3 className="font-extrabold text-[#221610] dark:text-[#faf3e8]">Contact</h3>
             <div className="mt-4 space-y-3 text-sm text-[#5a3e2e] dark:text-[#decbb8]">
-              <a href="tel:9317424196" className="block transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]">+91 9317424196</a>
+              <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex items-center gap-2 break-all transition hover:text-[#9e531a] dark:hover:text-[#e6c88a]">
+                <Mail size={15} className="shrink-0 text-[#9e531a] dark:text-[#e6c88a]" />
+                <span>Email: {CONTACT_EMAIL}</span>
+              </a>
               <p>Palampur, Kangra,<br />Himachal Pradesh, India</p>
             </div>
           </div>
@@ -2300,6 +2671,13 @@ function App() {
       </div>
       {toastMessage && <div role="status" className="fixed bottom-5 left-1/2 z-100 -translate-x-1/2 rounded-full bg-[#221610] px-5 py-3 text-sm font-semibold text-[#faf5ed] shadow-xl dark:border dark:border-[#593e30] dark:bg-[#35231b] dark:text-[#faf3e8]">{toastMessage}</div>}
         </>
+      )}
+      {legalModalType && (
+        <LegalModal
+          policyType={legalModalType}
+          onSwitchPolicy={setLegalModalType}
+          onClose={() => setLegalModalType("")}
+        />
       )}
     </div>
   );

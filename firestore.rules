@@ -1,0 +1,291 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- Helper Functions ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isVerifiedOwner(uid) {
+      return isEmailVerified() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isEmailVerified()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == "admin";
+    }
+
+    function isVerifiedProvider() {
+      return isEmailVerified()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "provider";
+    }
+
+    function isAllowedUserRole(role) {
+      return role in ["student", "provider"];
+    }
+
+    function isAllowedProviderStatus(status) {
+      return status in ["Not Submitted", "Pending"];
+    }
+
+    function isAllowedVerificationStatus(status) {
+      return status in ["Not Submitted", "Pending", "Approved", "Rejected"];
+    }
+
+    function validDocEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(["category", "fileName", "contentType", "size", "storagePath", "uploadedAt"])
+        && entry.keys().hasOnly(["category", "fileName", "contentType", "size", "storagePath", "uploadedAt"])
+        && entry.category in ["identityProof", "ownershipProof", "supportingDoc"]
+        && entry.fileName is string && entry.fileName.size() > 0 && entry.fileName.size() <= 120
+        && entry.contentType in ["image/jpeg", "image/png", "application/pdf"]
+        && entry.size is int && entry.size > 0 && entry.size <= 10485760
+        && entry.storagePath is string
+        && entry.storagePath.matches("^providerVerification/" + request.auth.uid + "/(identityProof|ownershipProof|supportingDoc)/[A-Za-z0-9._-]+$");
+    }
+
+    // ---- Admins collection (read own record or by admin; manage via Firebase Console only) ----
+    match /admins/{adminUid} {
+      allow get: if isVerifiedOwner(adminUid) || isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // ---- Users collection ----
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+
+      // Signup creates the user's own profile with mandatory policy acceptance.
+      // Note: email is not yet verified at the exact moment of signup.
+      allow create: if isOwner(userId)
+        && request.resource.data.email is string
+        && isAllowedUserRole(request.resource.data.role)
+        && request.resource.data.termsAccepted == true
+        && request.resource.data.privacyAccepted == true
+        && request.resource.data.termsVersion is string
+        && request.resource.data.privacyVersion is string
+        && (!("verificationStatus" in request.resource.data)
+            || request.resource.data.verificationStatus == "Not Submitted")
+        && request.resource.data.keys().hasOnly([
+          "email",
+          "role",
+          "termsAccepted",
+          "termsAcceptedAt",
+          "termsVersion",
+          "privacyAccepted",
+          "privacyAcceptedAt",
+          "privacyVersion",
+          "verificationStatus",
+          "createdAt"
+        ]);
+
+      // Users cannot escalate role or self-approve verificationStatus.
+      allow update: if (
+        isVerifiedOwner(userId)
+        && (!("role" in request.resource.data) || request.resource.data.role == resource.data.role)
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(["emailVerifiedAt", "verificationStatus", "updatedAt"])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["verificationStatus"])
+            || isAllowedProviderStatus(request.resource.data.verificationStatus))
+      ) || (
+        isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(["verificationStatus", "updatedAt"])
+        && isAllowedVerificationStatus(request.resource.data.verificationStatus)
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // ---- Provider Verification Metadata (NO public URLs stored) ----
+    match /providerVerifications/{providerUid} {
+      allow get: if (isVerifiedProvider() && request.auth.uid == providerUid) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedProvider()
+        && request.auth.uid == providerUid
+        && request.resource.data.providerUid == request.auth.uid
+        && request.resource.data.consentGiven == true
+        && request.resource.data.consentVersion is string
+        && isAllowedProviderStatus(request.resource.data.status)
+        && (!("reviewNote" in request.resource.data) || request.resource.data.reviewNote == "")
+        && request.resource.data.keys().hasOnly([
+          "providerUid",
+          "providerEmail",
+          "consentGiven",
+          "consentAt",
+          "consentVersion",
+          "documents",
+          "status",
+          "reviewNote",
+          "submittedAt",
+          "updatedAt"
+        ])
+        && (!("documents" in request.resource.data)
+            || (request.resource.data.documents is map
+                && request.resource.data.documents.keys().hasOnly(["identityProof", "ownershipProof", "supportingDoc"])
+                && (!("identityProof" in request.resource.data.documents) || validDocEntry(request.resource.data.documents.identityProof))
+                && (!("ownershipProof" in request.resource.data.documents) || validDocEntry(request.resource.data.documents.ownershipProof))
+                && (!("supportingDoc" in request.resource.data.documents) || validDocEntry(request.resource.data.documents.supportingDoc))));
+
+      allow update: if (
+        isVerifiedProvider()
+        && request.auth.uid == providerUid
+        && request.resource.data.providerUid == request.auth.uid
+        && request.resource.data.consentGiven == true
+        && isAllowedProviderStatus(request.resource.data.status)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "providerUid",
+          "providerEmail",
+          "consentGiven",
+          "consentAt",
+          "consentVersion",
+          "documents",
+          "status",
+          "reviewNote",
+          "submittedAt",
+          "updatedAt"
+        ])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["reviewNote"])
+            || request.resource.data.reviewNote == "")
+        && (!("documents" in request.resource.data)
+            || (request.resource.data.documents is map
+                && request.resource.data.documents.keys().hasOnly(["identityProof", "ownershipProof", "supportingDoc"])
+                && (!("identityProof" in request.resource.data.documents) || validDocEntry(request.resource.data.documents.identityProof))
+                && (!("ownershipProof" in request.resource.data.documents) || validDocEntry(request.resource.data.documents.ownershipProof))
+                && (!("supportingDoc" in request.resource.data.documents) || validDocEntry(request.resource.data.documents.supportingDoc))))
+      ) || (
+        isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(["status", "reviewNote", "reviewedBy", "reviewedAt", "updatedAt"])
+        && isAllowedVerificationStatus(request.resource.data.status)
+        && request.resource.data.reviewedBy == request.auth.uid
+        && (!("reviewNote" in request.resource.data)
+            || (request.resource.data.reviewNote is string && request.resource.data.reviewNote.size() <= 600))
+      );
+
+      allow delete: if (isVerifiedProvider() && request.auth.uid == providerUid) || isAdmin();
+    }
+
+    // ---- Listings collection ----
+    // - Admins can read ALL listings (including Pending, Rejected, and legacy listings missing status).
+    // - Providers can read and manage their OWN listings via where("ownerUid", "==", uid).
+    // - Verified students/users can read ONLY Approved listings (and get legacy listings without status).
+    //   Direct unfiltered list queries from non-admins are DENIED so Pending/Rejected listings stay private.
+    match /listings/{listingId} {
+      allow get: if isAdmin()
+        || (isEmailVerified() && (
+          resource.data.status == "Approved"
+          || !("status" in resource.data)
+          || resource.data.ownerUid == request.auth.uid
+        ));
+
+      allow list: if isAdmin()
+        || (isEmailVerified() && (
+          resource.data.status == "Approved"
+          || resource.data.ownerUid == request.auth.uid
+        ));
+
+      allow create: if isAdmin() || (
+        isVerifiedProvider()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == "Pending"
+        && request.resource.data.name is string
+        && request.resource.data.rent is number
+        && request.resource.data.rent > 0
+        && !("ownerEmail" in request.resource.data)
+      );
+
+      allow update: if isAdmin() || (
+        isVerifiedProvider()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(["availability", "updatedAt"])
+        && request.resource.data.availability in ["Available", "Full"]
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // ---- Private Listing Owner Metadata (keeps ownerEmail private from students) ----
+    match /listingPrivate/{listingId} {
+      allow get: if isAdmin()
+        || (isVerifiedProvider() && resource.data.ownerUid == request.auth.uid);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() || (
+        isVerifiedProvider()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.listingId == listingId
+        && request.resource.data.ownerEmail is string
+        && request.resource.data.ownerEmail.size() <= 254
+        && request.resource.data.keys().hasOnly([
+          "listingId",
+          "ownerUid",
+          "ownerEmail",
+          "createdAt"
+        ])
+      );
+
+      allow update, delete: if isAdmin();
+    }
+
+    // ---- Wishlists collection ----
+    match /wishlists/{userId} {
+      allow read: if isVerifiedOwner(userId);
+      allow create, update: if isVerifiedOwner(userId)
+        && request.resource.data.keys().hasOnly(["listingIds"])
+        && request.resource.data.listingIds is list
+        && request.resource.data.listingIds.size() <= 200;
+      allow delete: if isVerifiedOwner(userId) || isAdmin();
+    }
+
+    // ---- Visit Requests collection ----
+    match /visitRequests/{requestId} {
+      allow read: if isAdmin()
+        || (isEmailVerified() && resource.data.studentId == request.auth.uid);
+
+      allow create: if isEmailVerified()
+        && request.resource.data.studentId == request.auth.uid
+        && request.resource.data.status == "Pending"
+        && request.resource.data.studentName is string
+        && request.resource.data.phone is string
+        && request.resource.data.visitDate is string
+        && request.resource.data.listingId is string;
+
+      allow update: if isAdmin() || (
+        isEmailVerified()
+        && resource.data.studentId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(["status", "closedAt"])
+        && request.resource.data.status == "Closed"
+      );
+
+      // Students cannot delete Pending visit requests directly; matches UI behavior.
+      allow delete: if isAdmin()
+        || (
+          isEmailVerified()
+          && resource.data.studentId == request.auth.uid
+          && resource.data.status in ["Accepted", "Rejected", "Archived", "Closed"]
+        );
+    }
+
+    // ---- Default Deny ----
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

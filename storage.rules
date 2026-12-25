@@ -1,0 +1,67 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isEmailVerified()
+        && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/admins/$(request.auth.uid)).data.role == "admin";
+    }
+
+    function isVerifiedProvider() {
+      return isEmailVerified()
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == "provider";
+    }
+
+    function isAllowedCategory(category) {
+      return category in ["identityProof", "ownershipProof", "supportingDoc"];
+    }
+
+    function isAllowedFileType() {
+      return request.resource.contentType in [
+        "image/jpeg",
+        "image/png",
+        "application/pdf"
+      ];
+    }
+
+    function isAllowedFileSize() {
+      return request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024;
+    }
+
+    // Private provider verification documents:
+    // - Readable ONLY by the verified owning provider or authorized StayHunt admins.
+    // - Writable ONLY by the verified owning provider (role == "provider") with strict type/size/path validation.
+    // - Students and other users cannot read, upload, modify, list, or delete any document.
+    match /providerVerification/{userId}/{category}/{fileName} {
+      allow read: if (isVerifiedProvider() && request.auth.uid == userId) || isAdmin();
+
+      allow create, update: if isVerifiedProvider()
+        && request.auth.uid == userId
+        && isAllowedCategory(category)
+        && fileName.size() > 0
+        && fileName.size() <= 120
+        && fileName.matches("^[A-Za-z0-9._-]+$")
+        && isAllowedFileType()
+        && isAllowedFileSize();
+
+      allow delete: if (isVerifiedProvider() && request.auth.uid == userId) || isAdmin();
+    }
+
+    // Default deny for everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

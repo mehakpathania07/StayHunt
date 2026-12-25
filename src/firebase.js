@@ -1,6 +1,7 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
+import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
   apiKey: String(import.meta.env.VITE_FIREBASE_API_KEY || "").trim(),
@@ -26,8 +27,13 @@ export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId
 );
 
+export const isStorageConfigured = Boolean(
+  isFirebaseConfigured && firebaseConfig.storageBucket
+);
+
 let auth = null;
 let db = null;
+let storage = null;
 let firebaseInitError = "";
 
 if (isFirebaseConfigured) {
@@ -40,15 +46,28 @@ if (isFirebaseConfigured) {
     const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
     auth = getAuth(app);
     db = getFirestore(app);
+    if (firebaseConfig.storageBucket) {
+      try {
+        storage = getStorage(app);
+      } catch (storageErr) {
+        console.warn("Firebase Storage initialization warning:", storageErr);
+        storage = null;
+      }
+    } else {
+      console.warn(
+        "StayHunt: VITE_FIREBASE_STORAGE_BUCKET is not set. Provider document upload requires Firebase Storage."
+      );
+    }
   } catch (err) {
     console.error("Firebase initialization failed:", err);
     firebaseInitError = err?.message || "Firebase failed to initialize.";
     auth = null;
     db = null;
+    storage = null;
   }
 } else {
   firebaseInitError = `Missing required Firebase environment variables (${missingKeys.join(", ")}).`;
   console.warn(`StayHunt: ${firebaseInitError}`);
 }
 
-export { auth, db, firebaseInitError };
+export { auth, db, storage, firebaseInitError };
